@@ -111,7 +111,7 @@
     const [t, c] = rank[0], gap = (rank[1]?.[1] ?? 9) - c, lo = M.some(l => l.some(x => x.t === t && x.lo)) && !prior?.has(t), same = lo ? 0 : reads.filter(r => r === t).length;
     const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length;
     // 그대로 읽힌 적이 있거나, 글자 차이가 작고 다른 후보와 뚜렷이 벌어질 때만 확정
-    const sure = same >= Math.min(2, reads.length) || (same ? gap > .15 : e / [...t].length < .16 && gap > .35);
+    const sure = same >= Math.min(2, reads.length) || (same ? gap > .15 : e / [...t].length < .18 && gap > .33);
     return { t, sure, e, gap, alt: rank.slice(1, 4).filter(x => x[1] < c + .3).map(x => x[0]) };
   }
   const dist = (a, b) => {

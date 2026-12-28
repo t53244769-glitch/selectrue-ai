@@ -221,7 +221,7 @@
     const a = enlarge(near[0].ink, near[1], k), gap = 6 * k, off = a.w + gap, w = off + e.w, h = Math.max(a.h, e.h), g = new Uint8Array(w * h).fill(255);
     for (let y = 0; y < a.h; y++) g.set(a.g.subarray(y * a.w, (y + 1) * a.w), y * w);
     for (let y = 0; y < e.h; y++) g.set(e.g.subarray(y * e.w, (y + 1) * e.w), y * w + off);
-    return { w, h, g, off: off - gap / 2 };
+    return { w, h, g, off };
   }
 
   // 인식기에 보낼 이미지들. head는 제목 부분, 나머지는 글줄을 띄워 쌓은 것(배율 셋으로 세 번 읽는다).
@@ -313,7 +313,7 @@
       for (const v of [...ev, ...free].sort((a, b) => a.y - b.y)) {
         const q = v.l ? rd(v.l) : [], r = q.length && q.every(s => s === '1/3') ? ['1/3쌀밥'] : q, p = o.at(-1), nk = (v.n || []).map(n => n.k), low = (v.n || []).some(n => n.p < .8);
         // 숫자 뒤의 '쌀밥'을 놓치는 일이 잦아 1/3은 1/3쌀밥으로 보되 확인을 받는다
-        if (v.l && !r.some(s => /[가-힣]/.test(s)) && (v.l.face || v.l.x1 - v.l.x0 < 8)) continue;
+        if (v.l && ((!r.some(s => /[가-힣]/.test(s)) && (v.l.face || v.l.x1 - v.l.x0 < 8)) || (v.l.x1 - v.l.x0 < 18 && q.some(s => /[@©®☺]/.test(s))))) continue; // 웃는 얼굴 그림
         const add = () => { if (!p) return; p.a.push(...nk); p.low ||= low || (v.l && !r.length); if (v.l) { p.lines.push(v.l); p.r = p.r.length && r.length ? p.r.flatMap((s, i) => i < Math.max(p.r.length, r.length) ? [s + (r[i] ?? r[0])] : []) : [...p.r, ...r]; } p.full = v.l ? v.l.x1 - v.l.x0 > c.ink.w * .8 : p.full; };
         const len = Math.max(0, ...r.map(s => [...s].length));
         if (p && (!v.l || all || r.some(s => /^[&*+]/.test(s)) || p.r.some(s => /[&*+]$/.test(s)) || (p.full && !p.a.length && len <= 2) || (!p.a.length && p.w > .6 && p.r.some((s, i) => r[i] && !F.exact(s, D) && F.exact(s + r[i], D))))) { add(); continue; }
