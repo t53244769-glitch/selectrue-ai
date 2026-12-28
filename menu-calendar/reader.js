@@ -87,6 +87,8 @@
     // 빈 줄로 먼저 나누고, 두 줄 높이로 붙은 덩어리는 가장 옅은 곳에서 자른다
     const runs = []; let a = -1;
     for (let y = 0; y <= h; y++) if (y < h && prof[y] > .5) { if (a < 0) a = y; } else if (a >= 0) { runs.push([a, y - 1]); a = -1; }
+    // '두유'처럼 글자 안에 가로로 빈 틈이 있으면 다시 붙인다
+    for (let i = 1; i < runs.length; i++) if (runs[i][0] - runs[i - 1][1] <= 3 && runs[i][1] - runs[i - 1][0] < 14) { runs[i - 1][1] = runs[i][1]; runs.splice(i--, 1); }
     const cut = [], split = ([p, q]) => {
       const n = Math.round((q - p + 1) / 13);
       if (n < 2) { cut.push([p, q]); return; }
@@ -211,24 +213,26 @@
     }
     return { im, cells: wide, first, L };
   }
-  // k배로 키운 글줄. 글자가 한둘뿐이면 인식기가 놓치므로 같은 것을 세 번 이어 붙인다.
-  function strip(c, l, k) {
+  // k배로 키운 글줄. 글자가 한둘뿐이면(쌀밥, 귤) 인식기가 놓치므로 긴 글줄(near) 오른쪽에 붙이고, 잰 자리(off)로 도로 떼어 낸다.
+  const SHORT = 28;
+  function strip(c, l, k, near) {
     const e = enlarge(c.ink, l, k);
-    if (l.x1 - l.x0 >= 28) return e;
-    const w = e.w * 3, g = new Uint8Array(w * e.h);
-    for (let y = 0; y < e.h; y++) for (let i = 0; i < 3; i++) g.set(e.g.subarray(y * e.w, (y + 1) * e.w), y * w + i * e.w);
-    return { w, h: e.h, g, tri: true };
+    if (!near) return { ...e, off: 0 };
+    const a = enlarge(near[0].ink, near[1], k), gap = 6 * k, off = a.w + gap, w = off + e.w, h = Math.max(a.h, e.h), g = new Uint8Array(w * h).fill(255);
+    for (let y = 0; y < a.h; y++) g.set(a.g.subarray(y * a.w, (y + 1) * a.w), y * w);
+    for (let y = 0; y < e.h; y++) g.set(e.g.subarray(y * e.w, (y + 1) * e.w), y * w + off);
+    return { w, h, g, off: off - gap / 2 };
   }
-  const third = s => { const c = [...s]; if (c.length % 3 === 0 && c.length) { const n = c.length / 3, p = [0, 1, 2].map(i => c.slice(i * n, i * n + n).join('')); return p[0] === p[1] || p[0] === p[2] ? p[0] : p[1]; } return c.length === 2 && c[0] === c[1] ? c[0] : s; };
 
   // 인식기에 보낼 이미지들. head는 제목 부분, 나머지는 글줄을 띄워 쌓은 것(배율 셋으로 세 번 읽는다).
   function sheets(P, scales = [4, 3, 5], per = 24) {
     const top = Math.min(...P.cells.filter(c => c.c === P.first && c.y1 - c.y0 < P.im.h * .06).map(c => c.y0), P.im.h * .3) | 0;
     const { w, g } = P.im, hh = Math.max(40, top), hd = resize({ w, h: hh, g: g.slice(0, w * hh), r: new Uint8Array(w * hh) }, 2), out = [{ head: true, w: hd.w, h: hd.h, g: hd.g }];
     const own = new Map(); for (const c of P.cells) for (const l of c.lines) own.set(l, c);
+    const long = P.L.filter(l => own.get(l).c !== P.first && !l.face && l.x1 - l.x0 > 45 && l.x1 - l.x0 < 80).map(l => [own.get(l), l]);
     for (const k of scales) for (let i = 0; i < P.L.length; i += per) {
-      const ls = P.L.slice(i, i + per), s = stack(ls.map(l => strip(own.get(l), l, k)), 6 * k);
-      out.push({ ...s, from: i });
+      const im = P.L.slice(i, i + per).map((l, j) => strip(own.get(l), l, k, l.x1 - l.x0 < SHORT && long.length ? long[((i + j) * 5 + k) % long.length] : null));
+      out.push({ ...stack(im, 6 * k), from: i, off: im.map(e => e.off) });
     }
     return out;
   }
@@ -243,14 +247,14 @@
         let i = 0; for (let k = 1; k < rows.length; k++) if (Math.abs((o.at[k][0] + o.at[k][1]) / 2 - y) < Math.abs((o.at[i][0] + o.at[i][1]) / 2 - y)) i = k;
         rows[i].push(...l.s);
       }
-      rows.forEach((r, k) => reads[o.from + k].push(r.sort((a, b) => a[1] - b[1]).map(s => s[0]).join('')));
+      rows.forEach((r, k) => reads[o.from + k].push(r.filter(s => (s[1] + s[3]) / 2 > o.off[k]).sort((a, b) => a[1] - b[1]).map(s => s[0]).join('')));
     });
     return { reads, head };
   }
 
   // 2단계: 읽은 글자(reads: 줄마다 여러 번 읽은 문자열)로 식단을 짠다.
   function assemble(P, reads, head, F, D, known = []) {
-    const { cells: cs, first, L } = P, rd = l => reads[L.indexOf(l)].map(s => F.squash(s).replace(/["“”×✕]/g, '*')).map(s => l.x1 - l.x0 < 28 ? third(s) : s).filter(Boolean);
+    const { cells: cs, first, L } = P, rd = l => reads[L.indexOf(l)].map(s => F.squash(s).replace(/["“”×✕]/g, '*')).filter(Boolean);
     const lab = cs.filter(c => c.c === first).sort((a, b) => a.y0 - b.y0);
     for (const c of lab) {
       const s = F.squash(c.lines.map(l => F.vote(rd(l).length ? rd(l) : [''])).join('')); let b = null;
@@ -276,9 +280,12 @@
       if (d < 1 || d > 31 || !dc) return;
       const day = { w: '', label: '', holiday: '', meals: [], k: '' }, txt = dc.lines.flatMap(rd).filter(s => /\d/.test(s));
       if (!txt.length) return;
-      const w = F.vote(txt).match(/\(?([일월화수목금토])\)/); if (w) day.w = w[1];
+      const w = txt.map(s => s.match(/\d일?\(?([일월화수목금토])\)/)?.[1]).filter(Boolean); if (w.length) day.w = F.vote(w);
       const tail = txt.map(s => s.replace(/^\D?\d+일?\(?[일월화수목금토]?\)?/, '')).filter(Boolean);
-      if (tail.length) { const t = F.vote(tail), n = DAYS.map(x => [x, F.dist(t, x) / x.length]).sort((a, b) => a[1] - b[1])[0]; day.label = n[1] < .3 ? n[0] : /[가-힣]{2}/.test(t) ? t : ''; }
+      if (tail.length) {
+        const cut = t => t.replace(/day$/, ''), best = tail.flatMap(t => DAYS.map(x => [x, F.dist(cut(t), cut(x)) / cut(x).length])).sort((a, b) => a[1] - b[1])[0], ko = tail.filter(t => /[가-힣]{2}/.test(t));
+        day.label = best[1] < .3 ? best[0] : ko.length ? F.vote(ko) : '';
+      }
       let last = null, lastMeal = null;
       for (const q of rows.filter(x => x.y0 > r.y0 && x.y0 < end)) {
         const c = at(q, col); if (!c || c.y1 - c.y0 > (q.y1 - q.y0) * 1.6) continue;
@@ -304,23 +311,24 @@
       for (const n of c.nums) { const e = ev.map(v => [Math.abs(v.y + 1 - n.y), v]).sort((a, b) => a[0] - b[0])[0]; if (e && e[0] < 5.5) (e[1].n ||= []).push(n); else { const f = free.find(v => Math.abs(v.y - n.y) < 6); if (f) f.n.push(n); else free.push({ y: n.y, n: [n] }); } }
       const o = [];
       for (const v of [...ev, ...free].sort((a, b) => a.y - b.y)) {
-        const r = v.l ? rd(v.l) : [], p = o.at(-1), nk = (v.n || []).map(n => n.k), low = (v.n || []).some(n => n.p < .8);
-        if (v.l?.face && !r.some(s => /[가-힣]/.test(s))) continue;
-        const add = () => { if (!p) return; p.a.push(...nk); p.low ||= low; if (v.l) { p.lines.push(v.l); p.r = p.r.length && r.length ? p.r.flatMap((s, i) => i < Math.max(p.r.length, r.length) ? [s + (r[i] ?? r[0])] : []) : [...p.r, ...r]; } p.full = v.l ? v.l.x1 - v.l.x0 > c.ink.w * .8 : p.full; };
+        const q = v.l ? rd(v.l) : [], r = q.length && q.every(s => s === '1/3') ? ['1/3쌀밥'] : q, p = o.at(-1), nk = (v.n || []).map(n => n.k), low = (v.n || []).some(n => n.p < .8);
+        // 숫자 뒤의 '쌀밥'을 놓치는 일이 잦아 1/3은 1/3쌀밥으로 보되 확인을 받는다
+        if (v.l && !r.some(s => /[가-힣]/.test(s)) && (v.l.face || v.l.x1 - v.l.x0 < 8)) continue;
+        const add = () => { if (!p) return; p.a.push(...nk); p.low ||= low || (v.l && !r.length); if (v.l) { p.lines.push(v.l); p.r = p.r.length && r.length ? p.r.flatMap((s, i) => i < Math.max(p.r.length, r.length) ? [s + (r[i] ?? r[0])] : []) : [...p.r, ...r]; } p.full = v.l ? v.l.x1 - v.l.x0 > c.ink.w * .8 : p.full; };
         const len = Math.max(0, ...r.map(s => [...s].length));
-        if (p && (!v.l || all || r.some(s => /^[&*+]/.test(s)) || p.r.some(s => /[&*+]$/.test(s)) || (p.full && !p.a.length && len <= 2))) { add(); continue; }
+        if (p && (!v.l || all || r.some(s => /^[&*+]/.test(s)) || p.r.some(s => /[&*+]$/.test(s)) || (p.full && !p.a.length && len <= 2) || (!p.a.length && p.w > .6 && p.r.some((s, i) => r[i] && !F.exact(s, D) && F.exact(s + r[i], D))))) { add(); continue; }
         if (!v.l) continue;
-        o.push({ r, a: nk, red: v.l.red, low, lines: [v.l], c, full: v.l.x1 - v.l.x0 > c.ink.w * .8 });
+        o.push({ r, w: (v.l.x1 - v.l.x0) / c.ink.w, a: nk, red: v.l.red, low, lines: [v.l], c, full: v.l.x1 - v.l.x0 > c.ink.w * .8 });
       }
       return o;
     }
 
     // 이름 특정: 먼저 확실한 이름을 모으고, 애매한 것은 같은 식단표·지난 식단에 나온 이름과 이어 본다
     const memo = new Map(), dec = (x, prior) => { const k = x.r.join('|') + (prior ? '#' : ''); if (!memo.has(k)) memo.set(k, F.decide(x.r, D, prior)); return memo.get(k); };
-    for (const x of ask) Object.assign(x, dec(x));
+    for (const x of ask) Object.assign(x, dec(x), x.r[0] === '1/3쌀밥' && x.r.length === 1 && { sure: false });
     const prior = new Set([...known.map(F.squash), ...ask.filter(x => x.sure).map(x => x.t)]);
-    for (const x of ask) if (!x.sure) Object.assign(x, dec(x, prior));
-    for (const day of Object.values(days)) for (const m of day.meals) m.i = m.i.filter(x => x.t || x.a.length).map(x => ({ n: x.t || '?', a: [...new Set(x.a)].sort((a, b) => a - b), ...(x.red && { r: true }), src: x }));
+    for (const x of ask) if (!x.sure && !(x.r.length === 1 && x.r[0] === '1/3쌀밥')) Object.assign(x, dec(x, prior));
+    for (const day of Object.values(days)) for (const m of day.meals) m.i = m.i.map(x => ({ n: x.t || '?', a: [...new Set(x.a)].sort((a, b) => a - b), ...(x.red && { r: true }), src: x }));
     return { month, type, days };
   }
   // 확인 화면에 보여 줄 원본 조각의 자리 (normalize한 이미지 좌표)

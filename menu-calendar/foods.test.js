@@ -7,6 +7,11 @@ test('사전에 통째로 없어도 재료와 조리법이 이어지면 받아�
   const r = F.decide(['연근들깨조림', '연근들깨조림', '연근들깨조림'], D);
   assert.deepEqual([r.t, r.sure], ['연근들깨조림', true]);
 });
+test('한 글자 낱말로 우연히 이어진 이름은 믿지 않는다', () => {
+  const r = F.decide(['안매운김차볶음밥', '안매운김차볶음밥', '안매운김치볶음밥'], D);
+  assert.equal(r.t, '안매운김치볶음밥');
+  assert.equal(F.decide(['김차찌개', '김차찌개', '김차찌개'], D).t, '김치찌개');
+});
 test('알 수 없는 이름은 확정하지 않는다', () => {
   assert.equal(F.decide(['동그당행후하잡'], D).sure, false);
   assert.equal(F.decide(['돈물금기9'], D).sure, false);

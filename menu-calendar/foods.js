@@ -11,7 +11,7 @@
 빵 식빵 모닝빵 소보로빵 단팥빵 팥빵 크림빵 슈크림빵 붕어빵 미니붕어빵 찐빵 호빵 술빵 옥수수빵 쌀빵 우유식빵 버터롤 롤빵 모카빵 바게트 마늘빵 마늘바게트 크루아상 크로와상 베이글 와플 미니와플 팬케이크 핫케이크 핫케익 카스테라 카스텔라 머핀 미니머핀 블루베리머핀 초코머핀 케이크 롤케이크 쿠키 비스킷 크래커 쌀과자 뻥튀기 강냉이 팝콘 튀밥 도넛 도너츠 찹쌀도넛 꽈배기 미니꽈배기 호떡 꿀호떡 미니호떡 약과 미니약과 한과 유과 강정 쌀강정 전병 샌드위치 햄치즈샌드위치 에그샌드위치 감자샌드위치 토스트 잼토스트 쨈토스트 딸기잼토스트 치즈토스트 프렌치토스트 햄버거 미니햄버거 불고기버거 핫도그 미니핫도그 피자 미니피자 또띠아피자 식빵피자 고구마피자 토르티야 퀘사디아 부리또 타코야끼 호두과자 만쥬 에그타르트 타르트 파이 애플파이 츄러스
 떡 백설기 꿀떡 송편 인절미 절편 가래떡 시루떡 경단 증편 바람떡 약식 약밥 찹쌀떡 무지개떡 수수팥떡 찰떡 콩떡 쑥떡 감자떡 호박떡 떡꼬치 떡구이 가래떡구이 조청
 찐감자 찐고구마 군고구마 찐옥수수 옥수수 찐단호박 감자 고구마 단호박 삶은달걀 삶은계란 구운달걀 구운계란 맥반석달걀 메추리알 고구마맛탕 맛탕 감자튀김 고구마튀김 고구마스틱 감자스틱 회오리감자 통감자구이 버터감자구이 고구마구이 감자칩 고구마칩 연두부 순두부 두부
-참깨죽 들깨죽 흑임자죽 잣죽 호박죽 단호박죽 팥죽 녹두죽 전복죽 야채죽 채소죽 쇠고기죽 소고기죽 쇠고기야채죽 쇠고기채소죽 닭죽 버섯죽 새우죽 콩나물죽 감자죽 고구마죽 누룽지죽 깨죽 흰죽 타락죽 계란죽 달걀죽 미역죽 김치죽
+참깨죽 들깨죽 흑임자죽 잣죽 호박죽 단호박죽 팥죽 녹두죽 전복죽 야채죽 채소죽 쇠고기죽 소고기죽 쇠고기야채죽 쇠고기채소죽 닭죽 버섯죽 새우죽 콩나물죽 감자죽 고구마죽 누룽지죽 깨죽 흰죽 타락죽 계란죽 달걀죽 미역죽 김치죽 쇠고기배죽 쇠고기배무른밥
 스프 크림스프 소고기스프 쇠고기스프 양송이스프 브로콜리스프 옥수수스프 콘스프 감자스프 고구마스프 단호박스프 토마토스프 버섯스프 야채스프 스튜 비프스튜 쇠고기스튜 토마토스튜
 구운김 김구이 조미김 김자반 콩자반 멸치볶음 잔멸치볶음 미역줄기볶음 진미채볶음 오징어채볶음 명엽채볶음 쥐포채볶음 북어채볶음 어묵볶음 감자채볶음 깻잎찜 달걀찜 계란찜 달걀말이 계란말이 달걀프라이 계란프라이 스크램블에그 에그스크램블 오믈렛 장조림 달걀장조림 메추리알장조림 도토리묵 도토리묵무침 청포묵무침 메밀묵 묵사발 탕평채 구절판 쌈무 상추쌈 양상추샐러드 코울슬로 콘샐러드 콘슬로우 야채스틱 오이스틱 당근스틱
 된장국 된장찌개 김치찌개 순두부찌개 부대찌개 비지찌개 청국장 고추장찌개 동태찌개 미소장국 유부국 유부장국 맑은유부국 만둣국 탕국 뭇국 소고기뭇국 쇠고기뭇국 쇠고기무국 소고기무국 육개장 닭개장 채개장 설렁탕 곰탕 갈비탕 삼계탕 추어탕 감자탕 해물탕 매운탕 알탕 연포탕 대구탕 동태탕 순두부백탕 순두부탕 들깨탕 버섯들깨탕 샤브샤브 전골 버섯전골 불고기전골 만두전골 두부전골 어묵국 어묵무국 북엇국 북어국 황태국 황태해장국 콩나물국 콩나물김치국 김칫국 김치국 시래기국 시래깃국 우거지국 우거짓국 미역국 쇠고기미역국 소고기미역국 다시마국 쑥국 냉이국 달래된장국 아욱국 근대국 시금치국 배춧국 배추국 얼갈이국 얼갈이배추국 얼갈이된장국 부추국 부추맑은국 감자국 무국 호박국 애호박국 오이냉국 미역냉국 콩나물냉국 달걀국 계란국 달걀탕 계란탕 달걀파국 계란파국 파송송달걀국 파송송계란국 팽이버섯국 팽이국 버섯국 양송이국 두부국 맑은두부국 순두부국 새우살국 새우살맑은국 오징어국 오징어뭇국 오징어무국 홍합탕 바지락국 조개국 조갯국 재첩국 굴국 들깨배춧국 들깨미역국 들깨무국 들깨버섯국 실파장국 우동고명국 수제비 쇠고기국 소고기국 닭곰탕 닭고기국 가쓰오장국 가쓰오국 게살스프
@@ -38,13 +38,15 @@
     return Math.min(1, d);
   };
 
+  // 한 글자 낱말은 잘못 읽은 글자와 우연히 맞기 쉽다(김치→김+차). 흔히 이름에 붙는 것만 그대로 믿는다.
+  const loose = w => [...w].length === 1 && !/[국탕죽밥전찜떡무닭햄콩굴묵김팥]/.test(w);
   const squash = s => s.replace(/\s/g, '');
   function dict(extra = []) {
     const words = new Map(); // 낱말 → [통째, 앞말, 끝말]
     const put = (l, k) => l.forEach(x => { const w = words.get(x) || [0, 0, 0]; w[k] = 1; words.set(x, w); });
     put(WHOLE, 0); put(PART, 1); put(END, 2); put(extra.map(squash), 0);
     // 통째 이름 앞뒤에 재료를 붙인 것도 허용한다 (안매운+부대찌개, 콩나물밥+*+양념장)
-    return [...words].map(([w, f]) => ({ w, c: [...w], whole: f[0], part: f[1], end: f[2], fee: [...w].length > 1 || /[국탕죽밥전찜떡]/.test(w) ? 0 : .15 })); // 한 글자 낱말은 아무 데나 끼어들기 쉬워 값을 더 매긴다
+    return [...words].map(([w, f]) => ({ w, c: [...w], whole: f[0], part: f[1], end: f[2], loose: loose(w), fee: [...w].length > 1 || /[국탕죽밥전찜떡]/.test(w) ? 0 : loose(w) ? .3 : .15 })); // 한 글자 낱말은 아무 데나 끼어들기 쉬워 값을 더 매긴다
   }
 
   // 읽은 글자 s에 가장 가까운 이름들 → [{t:이름, e:글자 차이, n:낱말 수}] (좋은 것부터)
@@ -74,14 +76,14 @@
           for (const h of local) {
             if (h.e + e > limit) continue;
             const join = !h.t || h.sep;
-            push(i + j, { t: h.t + w.w, e: h.e + e, cost: h.cost + e + w.fee + (w.whole && join ? .02 : w.whole ? .1 : .07), n: h.n + 1, end: w.whole || w.end ? 1 : 0, sep: 0 });
+            push(i + j, { lo: h.lo || (w.loose && (h.t || !w.whole)), t: h.t + w.w, e: h.e + e, cost: h.cost + e + w.fee + (w.whole && join ? .02 : w.whole ? .1 : .07), n: h.n + 1, end: w.whole || w.end ? 1 : 0, sep: 0 });
           }
         }
       }
       if (/[&*+,/]/.test(S[i])) for (const h of local) push(i + 1, { ...h, t: h.t + S[i], sep: 1, end: 0 });
     }
-    for (const h of B[N]) if (h.e < .01) h.cost = Math.min(h.cost, .02 + h.n * .01); // 글자 그대로 이어지면 드문 이름이라도 그대로 믿는다
-    return B[N].filter(h => h.end).sort((a, b) => a.cost - b.cost).slice(0, keep).map(({ t, e, n, cost }) => ({ t, e, n, cost }));
+    for (const h of B[N]) if (h.e < .01 && !h.lo) h.cost = Math.min(h.cost, .02 + h.n * .01); // 글자 그대로 이어지면 드문 이름이라도 그대로 믿는다
+    return B[N].filter(h => h.end).sort((a, b) => a.cost - b.cost).slice(0, keep).map(({ t, e, n, cost, lo }) => ({ t, e, n, cost, lo: !!lo }));
   }
 
   // 여러 번 읽은 결과(reads)로 이름 하나를 특정한다. sure가 아니면 사람이 봐야 한다.
@@ -91,7 +93,7 @@
     const N = s.length, ok = Array(N + 1).fill(false), end = Array(N + 1).fill(false); ok[0] = true;
     for (let i = 0; i < N; i++) if (ok[i]) {
       if (i && /[&*+]/.test(s[i])) { ok[i + 1] = true; continue; }
-      for (let l = 1; l <= 14 && i + l <= N; l++) { const w = D.ix.get(s.slice(i, i + l)); if (w) { ok[i + l] = true; if (w.whole || w.end) end[i + l] = true; } }
+      for (let l = 1; l <= 14 && i + l <= N; l++) { const w = D.ix.get(s.slice(i, i + l)); if (w && (!w.loose || (w.whole && l === N))) { ok[i + l] = true; if (w.whole || w.end) end[i + l] = true; } }
     }
     return end[N];
   }
@@ -106,7 +108,7 @@
     if (prior) for (const t of prior) { const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length; if (e < [...t].length * .4) sum.set(t, Math.min(sum.get(t) ?? 9, e) - .25); }
     const rank = [...sum].sort((a, b) => a[1] - b[1]);
     if (!rank.length) return { t: vote(reads), sure: false };
-    const [t, c] = rank[0], gap = (rank[1]?.[1] ?? 9) - c, same = reads.filter(r => r === t).length;
+    const [t, c] = rank[0], gap = (rank[1]?.[1] ?? 9) - c, lo = M.some(l => l.some(x => x.t === t && x.lo)) && !prior?.has(t), same = lo ? 0 : reads.filter(r => r === t).length;
     const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length;
     // 그대로 읽힌 적이 있거나, 글자 차이가 작고 다른 후보와 뚜렷이 벌어질 때만 확정
     const sure = same >= Math.min(2, reads.length) || (same ? gap > .15 : e / [...t].length < .16 && gap > .35);
@@ -119,6 +121,6 @@
   };
   const vote = l => { const c = {}; l.forEach(x => { c[x] = (c[x] || 0) + 1; }); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
 
-  const api = { dict, match, decide, dist, vote, squash };
+  const api = { dict, match, exact: (s, D) => exact(squash(s), D), decide, dist, vote, squash };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.Foods = api;
 })(typeof self !== 'undefined' ? self : this);
