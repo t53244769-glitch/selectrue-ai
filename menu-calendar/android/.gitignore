@@ -5,4 +5,3 @@ local.properties
 node_modules/
 # 개인 식단 데이터: 있으면 첫 실행 때 앱에 채워진다
 app/src/main/assets/seed.json
-app/src/main/assets/sdk.js

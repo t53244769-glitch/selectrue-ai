@@ -4,9 +4,15 @@ import android.app.Activity;
 import android.content.ClipData;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Rect;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -15,14 +21,22 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import com.google.mlkit.vision.common.InputImage;
+import com.google.mlkit.vision.text.Text;
+import com.google.mlkit.vision.text.TextRecognition;
+import com.google.mlkit.vision.text.TextRecognizer;
+import com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
 
-/** 웹 화면(assets)을 띄우고 사진 고르기, 공유 받기, 캘린더 파일 저장만 맡는다. */
+/** 웹 화면(assets)을 띄우고 사진 고르기, 공유 받기, 글자 인식, 알림, 캘린더 파일 저장을 맡는다. */
 public class MainActivity extends Activity {
     private static final String HOST = "menu.invalid"; // 실제로 존재할 수 없는 주소. 앱 파일만 내준다.
     private static final int PICK = 1;
@@ -30,6 +44,7 @@ public class MainActivity extends Activity {
     private ValueCallback<Uri[]> picking;
     private final List<Uri> shared = new ArrayList<>();
     private int taken = 0;
+    private TextRecognizer reader;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -118,7 +133,65 @@ public class MainActivity extends Activity {
                 closed -> { if (!"true".equals(closed)) moveTaskToBack(true); });
     }
 
+    @Override public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        web.evaluateJavascript("window.onAlarm&&onAlarm()", null);
+    }
+
+    @Override protected void onDestroy() {
+        if (reader != null) reader.close();
+        super.onDestroy();
+    }
+
+    /** 줄마다 {t:글, s:[[글자,왼쪽,위,오른쪽,아래],…]} */
+    private static String lines(Text text) throws JSONException {
+        JSONArray out = new JSONArray();
+        for (Text.TextBlock b : text.getTextBlocks()) for (Text.Line l : b.getLines()) {
+            JSONArray s = new JSONArray();
+            for (Text.Element e : l.getElements()) for (Text.Symbol y : e.getSymbols()) {
+                Rect q = y.getBoundingBox();
+                if (q != null) s.put(new JSONArray().put(y.getText()).put(q.left).put(q.top).put(q.right).put(q.bottom));
+            }
+            out.put(new JSONObject().put("t", l.getText()).put("s", s));
+        }
+        return out.toString();
+    }
+
     private class Bridge {
+        /** PNG 한 장의 글자를 휴대폰 안에서 읽어 onOcr(id, 결과)로 돌려준다. 실패하면 null. */
+        @JavascriptInterface public void ocr(int id, String png) {
+            byte[] d = Base64.decode(png, Base64.DEFAULT);
+            Bitmap b = BitmapFactory.decodeByteArray(d, 0, d.length);
+            runOnUiThread(() -> {
+                if (reader == null) reader = TextRecognition.getClient(new KoreanTextRecognizerOptions.Builder().build());
+                reader.process(InputImage.fromBitmap(b, 0)).addOnCompleteListener(t -> {
+                    String r = "null";
+                    try { if (t.isSuccessful()) r = lines(t.getResult()); } catch (JSONException ignored) { }
+                    web.evaluateJavascript("onOcr(" + id + "," + r + ")", null);
+                });
+            });
+        }
+
+        /** 날짜별 알림 내용 */
+        @JavascriptInterface public void setNotices(String json) { Evening.prefs(MainActivity.this).edit().putString("days", json).apply(); }
+
+        /** 저녁 알림 켜고 끄기. time은 "19:00" */
+        @JavascriptInterface public void setAlarm(boolean on, String time) {
+            Evening.prefs(MainActivity.this).edit().putBoolean("on", on).putString("time", time).apply();
+            Evening.schedule(MainActivity.this);
+            if (on && Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+                runOnUiThread(() -> requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 2));
+        }
+
+        /** {on, time, allowed} */
+        @JavascriptInterface public String getAlarm() throws JSONException {
+            return new JSONObject().put("on", Evening.prefs(MainActivity.this).getBoolean("on", false)).put("time", Evening.prefs(MainActivity.this).getString("time", "19:00"))
+                    .put("allowed", Evening.allowed(MainActivity.this)).toString();
+        }
+
+        /** 그 날짜의 알림을 지금 미리 띄운다 */
+        @JavascriptInterface public boolean preview(String day) { return Evening.show(MainActivity.this, day); }
+
         /** 아직 넘기지 않은 공유 사진의 [시작, 끝) 번호 */
         @JavascriptInterface public String takeShared() {
             synchronized (shared) { String r = "[" + taken + "," + shared.size() + "]"; taken = shared.size(); return r; }

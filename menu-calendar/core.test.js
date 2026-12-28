@@ -23,13 +23,13 @@ test('응답 해석, 잘린 줄, 이유식 단계, 요일 검사', () => {
 });
 test('알레르기 표시', () => {
   assert.equal(M.risk(M.parseItem('두부죽⑤'), [5]).lv, 'hit');
-  assert.equal(M.risk(M.parseItem('!떠먹는요거트'), [2]).lv, 'maybe');
+  assert.equal(M.risk(M.parseItem('!크림소스'), [2]).lv, 'maybe');
   assert.equal(M.risk(M.parseItem('!구운김'), [2]).lv, 'none');
   assert.equal(M.risk(M.parseItem('사과'), [2]), null);
   assert.equal(M.risk(M.parseItem('두부죽⑤'), []), null);
 });
 test('확인된 재료가 있어도 번호 누락 의심을 함께 보인다', () => {
-  const r = M.dayRisk(['달걀찜①', '!떠먹는요거트'].map(M.parseItem), [1, 2]);
+  const r = M.dayRisk(['달걀찜①', '!크림소스'].map(M.parseItem), [1, 2]);
   assert.equal(M.riskText(r), '난류·우유?');
 });
 test('고치기 글을 왕복해도 같다', () => {
@@ -42,4 +42,18 @@ test('캘린더 파일', () => {
   assert.match(ics, /DTSTART;VALUE=DATE:20270201\r\nDTEND;VALUE=DATE:20270202/);
   assert.match(ics, /주의 대두/);
   assert.ok(ics.split('\r\n').every(l => Buffer.byteLength(l) <= 75));
+});
+
+test('이름과 번호 대조', () => {
+  assert.deepEqual(M.risk(M.parseItem('새우볶음⑤'), [9]), { lv: 'hit', k: [9], q: [], m: [9] });
+  assert.deepEqual(M.risk(M.parseItem('새우볶음⑨'), [9]).m, []);
+  assert.equal(M.risk(M.parseItem('새송이버섯나물⑤⑥'), [9]), null);
+  assert.deepEqual(M.unprinted(M.parseItem('조개국⑤')), [18]);
+  assert.deepEqual(M.named('콩나물무침'), []);
+});
+test('저녁 알림 내용', () => {
+  const n = M.notices([{ month: '2027-01', type: '만 3-5세 중식', days: { 4: { meals: [{ s: '오후간식', i: [M.parseItem('우유②')] }, { s: '중식', i: ['쌀밥', '새우국⑨', '깍두기⑨'].map(M.parseItem) }] } } }], [9])['2027-01-04'];
+  assert.equal(n.title, '내일 식단 1월 4일 (월)');
+  assert.equal(n.warn, '주의: 새우');
+  assert.deepEqual(n.tray, { s: '중식', rice: [{ n: '쌀밥', r: '' }], soup: [{ n: '새우국', r: 'hit' }], side: [{ n: '깍두기', r: 'hit' }] });
 });

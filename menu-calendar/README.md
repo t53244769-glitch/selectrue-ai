@@ -1,27 +1,33 @@
 # 우리 아이 식단 캘린더
 
-어린이집 월간 식단표 사진을 올리면 Claude가 읽어 월간 캘린더에 채워 주는 웹 페이지입니다. claude.ai 아티팩트로 실행됩니다.
+키즈노트에서 받은 어린이집 월간 식단표 이미지를 읽어 달력에 채우는 안드로이드 앱입니다. 읽기는 모두 휴대폰 안에서 합니다. 앱에 인터넷 권한이 없습니다.
 
-- 여러 장을 한꺼번에 읽고, 이유식 표는 초기·중기·후기로 나눕니다.
-- 저장하기 전에 요일 불일치, 빠진 평일, 알레르기 번호가 없는 빨간 글씨를 알려 줍니다.
-- 조심할 재료를 고르면 달력에 표시합니다. 번호가 없어도 이름이 의심되면 `?`로 표시합니다.
+- 표를 칸과 글줄로 나누고, 글줄마다 크기를 바꿔 세 번 읽은 뒤, 급식 음식 이름 사전과 맞춰 이름을 특정합니다.
+- 하나로 특정하지 못한 이름은 원본 조각과 함께 보여 주고 확인을 받습니다. 고친 이름은 기억합니다.
+- 동그라미 알레르기 번호는 전용 판별기로 읽고, 음식 이름에 적힌 재료와 대조합니다.
+- 조심할 재료를 고르면 그 재료가 있는 날을 달력에 붉게 표시합니다. `?`는 번호도 없고 이름에도 안 적혔지만 들었을 수 있는 재료입니다.
+- 전날 저녁에 다음 날 식단을 식판 그림으로 알립니다.
 - 휴대폰·구글 캘린더용 `.ics` 파일로 내보냅니다.
 
 | 파일 | 내용 |
 |---|---|
-| `index.html` | 화면. 아티팩트 기능 `sample`(이미지), `db`, `user`, `downloads` 사용 |
-| `core.js` | 해석, 검사, 알레르기, 캘린더 파일 로직과 읽기 지시문 |
-| `core.test.js` | `node --test menu-calendar/core.test.js` |
+| `index.html` | 화면. claude.ai 아티팩트로도 실행되며, 그때는 앱의 인식기 대신 아티팩트 기능으로 읽습니다 |
+| `core.js` | 검사, 알레르기, 알림 내용, 캘린더 파일 |
+| `reader.js` | 표 나누기, 동그라미 번호 찾기, 읽은 글자로 식단 짜기 |
+| `digits.json` | 동그라미 번호 판별기의 가중치(20종, 19×19 픽셀 입력) |
+| `foods.js` | 음식 이름 사전과 이름 특정 |
+| `*.test.js` | `node --test` |
 
-식단 데이터와 사진은 저장소에 넣지 않습니다. 아티팩트의 데이터베이스에만 있습니다.
+식단 데이터와 사진은 저장소에 넣지 않습니다.
 
-## 안드로이드 앱 (`android/`)
+## 앱 빌드 (`android/`)
 
-같은 화면을 WebView로 띄웁니다. 식단은 휴대폰에만 저장하고, 사진 읽기는 앱에 입력한 사용자의 Claude API 키로 요청합니다. Android 10 이상.
+Android 10 이상. 같은 화면을 WebView로 띄우고, 글자 인식은 앱에 들어가는 ML Kit 한국어 문서 인식기가 합니다.
 
 ```
-cd menu-calendar/android/web && npm ci && npm run build   # Anthropic SDK 묶기
-cd .. && MENU_KEYSTORE=/경로/menu.jks MENU_KEYSTORE_PASS=... gradle assembleRelease
+cd menu-calendar/android
+MENU_KEYSTORE=/경로/menu.jks MENU_KEYSTORE_PASS=... gradle assembleRelease
+gradle -Pemulator assembleDebug   # x86_64 에뮬레이터용
 ```
 
 `app/src/main/assets/seed.json`(`{"menus/<id>": {...}}`)을 두면 첫 실행 때 그 식단이 채워집니다. 서명 키와 이 파일은 커밋하지 않습니다.

@@ -1,19 +1,23 @@
 plugins { id 'com.android.application' }
 
 def web = layout.buildDirectory.dir('web')
-// 웹 화면을 그대로 가져오고, 앱용 연결 코드만 앞에 끼운다
+// 웹 화면을 그대로 가져오고, 앱용 연결 코드만 앞에 끼운다. 인터넷을 쓰지 않으므로 웹 글꼴 줄은 뺀다.
 tasks.register('copyWeb', Copy) {
-    from('../..') { include 'index.html', 'core.js' }
+    from('../..') { include 'index.html', 'core.js', 'reader.js', 'foods.js', 'digits.json' }
     into web
     filteringCharset = 'UTF-8'
     filesMatching('index.html') {
-        filter { it.replace('<script src="core.js">', '<script src="sdk.js"></script><script src="app.js"></script><script src="core.js">') }
+        filter { it.contains('fonts.googleapis.com') ? '' : it.replace('<script src="core.js">', '<script src="app.js"></script><script src="core.js">') }
     }
 }
 android {
     namespace 'app.menucalendar'
     compileSdk 35
-    defaultConfig { applicationId 'app.menucalendar'; minSdk 29; targetSdk 34; versionCode 1; versionName '1.0' }
+    defaultConfig {
+        applicationId 'app.menucalendar'; minSdk 29; targetSdk 34; versionCode 2; versionName '1.1'
+        // 휴대폰용만 넣는다. 에뮬레이터에서 볼 때: -Pemulator
+        ndk { abiFilters(*(project.hasProperty('emulator') ? ['x86_64'] : ['arm64-v8a', 'armeabi-v7a'])) }
+    }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     sourceSets.main.assets.srcDir web
     signingConfigs {
@@ -28,4 +32,5 @@ android {
     }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
 }
+dependencies { implementation 'com.google.mlkit:text-recognition-korean:16.0.1' } // 모델이 앱에 들어가는 한국어 문서 인식기
 tasks.named('preBuild') { dependsOn 'copyWeb' }

@@ -39,7 +39,8 @@ button:disabled{opacity:.5;cursor:default}
 .sel .tag{background:var(--bg)}
 .w{font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;align-self:start}.hit{background:var(--redbg);color:var(--red)}.maybe,.none{background:var(--ambbg);color:var(--amb)}
 .w i{font-style:normal}
-@media(max-width:699px){.c{min-height:62px;padding:4px;align-items:center}.c .d,.c .tag,.w span{display:none}.c .w{align-self:center}}
+@media(max-width:699px){.c{min-height:62px;padding:4px;align-items:center}.c .d,.c .tag,.c .w i{display:none}.c .w{align-self:stretch;text-align:center;font-size:12px;line-height:1.3;padding:1px 2px;background:none}.c.has:not(.hitday,.maybeday)::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--sun)}}
+.c.hitday{background:var(--redbg)}.c.maybeday{background:var(--ambbg)}.c.hitday .n{color:var(--red)}.c.today.hitday .n{color:var(--sunink)}
 @media(min-width:700px){.w i{display:none}}
 #day{background:var(--pale);border-radius:16px;padding:20px;display:grid;gap:18px}
 .sheet{border-top:1.5px solid var(--line);padding-top:14px;display:grid;gap:12px}
@@ -60,6 +61,7 @@ dialog::backdrop{background:#0009}dialog>*+*{margin-top:14px}
 .job img{width:56px;height:76px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--line)}
 .job .top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
 .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}label.f{display:grid;gap:3px;font-size:14px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;border-top:1px solid var(--line);padding-top:10px}.job .ask img{width:auto;height:auto;object-fit:contain;max-width:min(420px,100%);border:1px solid var(--line);border-radius:6px;background:#fff}
 .bar{height:8px;border-radius:4px;background:var(--pale);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
 ul{margin:0;padding-left:1.2em;font-size:15px}.warn{color:var(--amb)}
 details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
@@ -78,7 +80,7 @@ details p{font-size:15px;padding:6px 0;border-top:1px solid var(--line)}
 <div id="jobs"></div></dialog>
 <dialog id="ad"><div class="hd"><h2>알레르기 선택</h2><button id="ax">완료</button></div>
 <p>우리 아이가 조심할 재료를 고르면 달력에 표시합니다. 이 설정은 본인에게만 보입니다.</p><div id="al"></div>
-<p class="k">표시는 식단표에 인쇄된 번호가 기준입니다. 사진을 잘못 읽었거나 인쇄에서 빠진 번호가 있을 수 있으니, 심한 알레르기는 원본 식단표와 어린이집에 꼭 확인하세요.</p></dialog>
+<p class="k">식단표에 인쇄된 번호와 음식 이름을 함께 대조해 표시합니다. 물음표(?)는 번호도 없고 이름에도 안 적혀 있지만 들었을 수 있는 재료입니다. 사진을 잘못 읽었거나 인쇄에서 빠진 번호가 있을 수 있으니, 심한 알레르기는 원본 식단표와 어린이집에 꼭 확인하세요.</p></dialog>
 <script src="core.js"></script>
 <script>
 {
@@ -101,6 +103,7 @@ function badge(days) {
   return r.any ? `<span class="w ${r.k.length ? 'hit' : 'maybe'}"><i aria-hidden="true">${r.k.length ? '!' : '?'}</i><span>${h(t || '확인 필요')}</span></span>` : '';
 }
 function render() {
+  window.onSheets?.();
   const all = allTypes(), on = chosen(), view = shown(), t = today(), [y, m] = cur.split('-').map(Number);
   $('types').innerHTML = all.map(x => `<button class="chip" data-t="${h(x)}" aria-pressed="${on.includes(x)}">${h(x)}</button>`).join('');
   $('ab').textContent = prefs.allergy.length ? `조심할 재료: ${names(prefs.allergy)}` : '알레르기 선택';
@@ -110,8 +113,9 @@ function render() {
   let g = [...M.WEEK].map(w => `<b>${w}</b>`).join('') + '<span></span>'.repeat(M.weekday(cur, 1));
   for (let d = 1; d <= M.lastDay(cur); d++) {
     const ds = view.map(s => s.days[d]).filter(Boolean), f = ds[0], hol = ds.find(x => x.holiday)?.holiday;
-    const cls = ['c', d === sel && 'sel', cur === t.ym && d === t.d && 'today', (hol || M.weekday(cur, d) === 0) && 'sun'].filter(Boolean).join(' ');
-    g += `<button class="${cls}" data-d="${d}" aria-pressed="${d === sel}" aria-label="${m}월 ${d}일"><span class="n">${d}</span>${hol || f?.label ? `<span class="tag">${h(hol || f.label)}</span>` : ''}${badge(ds)}${f ? M.mains(f, 3).map(x => `<span class="d">${h(x)}</span>`).join('') : ''}</button>`;
+    const rk = M.dayRisk(ds.flatMap(x => x.meals.flatMap(m => m.i)), prefs.allergy);
+    const cls = ['c', f?.meals.length && 'has', rk.any && (rk.k.length ? 'hitday' : 'maybeday'), d === sel && 'sel', cur === t.ym && d === t.d && 'today', (hol || M.weekday(cur, d) === 0) && 'sun'].filter(Boolean).join(' ');
+    g += `<button class="${cls}" data-d="${d}" aria-pressed="${d === sel}" aria-label="${m}월 ${d}일${rk.any ? `, 알레르기 ${h(M.riskText(rk) || '확인 필요')}` : ''}"><span class="n">${d}</span>${hol || f?.label ? `<span class="tag">${h(hol || f.label)}</span>` : ''}${badge(ds)}${f ? M.mains(f, 3).map(x => `<span class="d">${h(x)}</span>`).join('') : ''}</button>`;
   }
   $('grid').innerHTML = g;
   renderDay(); renderSaved();
@@ -130,7 +134,7 @@ function renderDay() {
     if (v.holiday || v.label) o += `<p>${h([v.holiday, v.label].filter(Boolean).join(' · '))}</p>`;
     o += '<dl>' + v.meals.map(x => `<dt>${h(x.s)}</dt><dd>${x.i.map(i => {
       const r = M.risk(i, prefs.allergy), a = i.a.map(k => M.ALLERGY[k - 1]).join(', ');
-      const w = r ? `<span class="w ${r.lv}">${r.lv === 'none' ? '번호 없음, 확인' : h(M.riskText(r)) + (r.q.length ? ' (번호 없음)' : '')}</span>` : '';
+      const w = r ? `<span class="w ${r.lv}">${r.lv === 'none' ? '번호 없음, 확인' : h(M.riskText(r)) + (r.m?.length ? ' (이름에 있음, 번호 빠짐)' : r.q.length ? ' (번호 없음)' : '')}</span>` : '';
       return `<div><span>${h(i.n)}</span>${w}${a ? `<small>${h(a)}</small>` : i.r && !r ? '<small>알레르기 번호 표기 없음</small>' : ''}</div>`;
     }).join('')}</dd>`).join('') + '</dl>';
     if (v.k) o += `<p class="k">열량/단백질 ${h(v.k)}</p>`;
@@ -190,8 +194,9 @@ $('ics').onclick = async () => {
 };
 
 // ---- 사진 읽기 ----
-const ERR = { no_credit: 'API 계정의 잔액이 부족합니다. platform.claude.com에서 충전해 주세요.', no_key: 'Claude API 키가 필요합니다. 위의 “API 키 넣기”를 눌러 넣어 주세요.', bad_key: 'API 키가 맞지 않거나 권한이 없습니다. “API 키 바꾸기”에서 다시 확인해 주세요.', offline: '인터넷 연결을 확인하고 다시 시도해 주세요.', not_granted: 'Claude 사용을 허용해야 사진을 읽을 수 있습니다.', sampling_disabled: '이 계정에서는 Claude를 쓸 수 없습니다.', images_unavailable: '이 화면에서는 사진을 보낼 수 없습니다. claude.ai에서 열어 주세요.',
-  rate_limited: 'Claude 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요.', session_expired: '다시 로그인해 주세요.', image_rejected: '읽을 수 없는 사진입니다. JPG나 PNG로 올려 주세요.', empty: '식단을 찾지 못했습니다. 표 전체가 또렷하게 나온 사진인지 확인해 주세요.' };
+const ERR = { not_granted: 'Claude 사용을 허용해야 사진을 읽을 수 있습니다.', sampling_disabled: '이 계정에서는 Claude를 쓸 수 없습니다.', images_unavailable: '이 화면에서는 사진을 보낼 수 없습니다. claude.ai에서 열어 주세요.',
+  rate_limited: 'Claude 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요.', session_expired: '다시 로그인해 주세요.', image_rejected: '읽을 수 없는 사진입니다. JPG나 PNG로 올려 주세요.', empty: '식단을 찾지 못했습니다. 표 전체가 또렷하게 나온 사진인지 확인해 주세요.',
+  no_table: '식단표의 칸을 찾지 못했습니다. 키즈노트에서 원본 이미지로 저장한 뒤 다시 골라 주세요. 화면을 캡처하거나 카메라로 찍은 사진은 읽지 못할 수 있습니다.' };
 async function slices(file, max) {
   const b = await createImageBitmap(file), out = [];
   const parts = [[0, 1], ...(b.height > b.width ? [[0, .4], [.3, .7], [.6, 1]] : [[0, .6], [.4, 1]])].slice(0, max);
@@ -204,13 +209,26 @@ async function slices(file, max) {
   }
   b.close(); return out;
 }
+const askItems = (j, q) => [...new Set(j.sheets.flatMap(s => Object.values(s.days).flatMap(v => v.meals.flatMap(m => m.i))))].filter(i => i.q === q);
+const plain = i => M.itemText(i).replace(/^!/, '');
+function asksView(j) {
+  if (!j.asks?.length) return '';
+  return `<h3>확인할 음식</h3><p class="k">그림은 식단표 원본입니다. 다르면 고쳐 주세요. 고친 이름은 다음 달에도 기억합니다.</p>` + j.asks.map((a, q) => {
+    const l = askItems(j, q); if (!l.length) return '';
+    return `<div class="ask"><img src="${a.img}" alt="${a.d}일 ${h(a.s)} 원본"><label class="f">${a.d}일 ${h(a.s)}${l.length > 1 ? ` 등 ${l.length}곳` : ''}${a.low ? ' (번호도 확인)' : ''}<input type="text" id="jq${j.id}_${q}" value="${h(plain(l[0]))}"></label>${a.alt.length ? `<div class="row">${a.alt.map(t => `<button class="chip" data-alt="${j.id}_${q}" data-n="${h(t)}">${h(t)}</button>`).join('')}</div>` : ''}</div>`;
+  }).join('');
+}
+function fix(j, q, t) {
+  const p = M.parseItem(t.replace(/^!/, '')); if (!p) return;
+  for (const i of askItems(j, q)) { i.n = p.n; i.a = p.a; i.ok = true; }
+}
 function drawJobs() {
   $('jobs').innerHTML = jobs.map(j => {
     const top = `<div class="top">${j.url ? `<img src="${j.url}" alt="">` : '<span></span>'}<div><b>${h(j.name)}</b><p class="k" id="js${j.id}" role="status">${h(j.msg)}</p>${j.st === 'run' ? `<div class="bar"><i id="jb${j.id}" style="width:3%"></i></div>` : ''}</div></div>`;
     if (j.st === 'run') return `<div class="job">${top}<div class="row"><button data-stop="${j.id}">멈추기</button></div></div>`;
     if (j.st === 'err') return `<div class="job">${top}<div class="row">${j.file ? `<button data-retry="${j.id}">다시 읽기</button>` : ''}<button data-rm="${j.id}">빼기</button></div></div>`;
     if (j.st !== 'ok') return `<div class="job">${top}</div>`;
-    return `<div class="job">${top}<label class="f">몇 월 식단인가요<input type="month" id="jm${j.id}" value="${h(j.sheets[0].month)}" placeholder="2027-01"></label>` + j.sheets.map((s, i) => {
+    return `<div class="job">${top}${asksView(j)}<label class="f">몇 월 식단인가요<input type="month" id="jm${j.id}" value="${h(j.sheets[0].month)}" placeholder="2027-01"></label>` + j.sheets.map((s, i) => {
       const w = M.check(s), old = sheets.some(x => x.id === M.sheetId(s.month, s.type));
       return `<label class="f">식단 이름<input type="text" id="jt${j.id}_${i}" value="${h(s.type)}"></label>${old ? '<p class="warn">같은 달, 같은 이름의 식단이 있습니다. 넣으면 새 내용으로 바뀝니다.</p>' : ''}${w.length ? `<ul class="warn">${w.map(x => `<li>${h(x)}</li>`).join('')}</ul>` : ''}<details><summary>읽은 내용 보기 (${Object.keys(s.days).length}일)</summary>${Object.entries(s.days).map(([d, v]) => `<p><b>${d}일</b> ${h([v.holiday, v.label].filter(Boolean).join(' '))} ${v.meals.map(m => h(`${m.s}: ${m.i.map(x => M.itemText(x).replace(/^!/, '')).join(', ')}`)).join(' / ')}</p>`).join('')}</details>`;
     }).join('') + `<div class="row"><button class="go" data-put="${j.id}">캘린더에 넣기</button><button data-rm="${j.id}">빼기</button></div></div>`;
@@ -221,6 +239,13 @@ async function pump() {
   for (let j; (j = jobs.find(x => x.st === 'wait'));) {
     j.st = 'run'; j.msg = '사진을 준비하는 중입니다.'; j.ctl = new AbortController(); drawJobs();
     try {
+      if (window.readMenu) { // 앱: 휴대폰 안의 문서 인식기로 읽는다
+        const r = await window.readMenu(j.file, { signal: j.ctl.signal, known: [...new Set(sheets.flatMap(s => Object.values(s.days).flatMap(v => v.meals.flatMap(m => m.i.map(i => i.n)))))], onProgress: (t, p) => { if ($('js' + j.id)) { $('js' + j.id).textContent = t; $('jb' + j.id).style.width = p + '%'; } } });
+        if (!Object.values(r.sheet.days).some(d => d.meals.length)) throw { code: 'empty' };
+        j.sheets = M.splitStages(r.sheet); j.asks = r.asks; j.st = 'ok';
+        j.msg = (r.small ? '이미지가 작아 틀린 곳이 많을 수 있습니다. 키즈노트에서 원본으로 저장해 다시 읽는 편이 좋습니다. ' : '') + (r.asks.length ? `다 읽었습니다. 확실하지 않은 음식 ${r.asks.length}개만 원본과 비교해 주세요.` : '다 읽었습니다. 모든 음식 이름을 특정했습니다.');
+        drawJobs(); continue;
+      }
       if (!sample) throw { code: 'images_unavailable' };
       const lim = await sample.limits().catch(() => null);
       if (!lim?.images) throw { code: 'images_unavailable' };
@@ -254,12 +279,14 @@ $('up').onclick = () => $('ud').showModal(); $('ux').onclick = () => $('ud').clo
 $('file').onchange = e => { add([...e.target.files]); e.target.value = ''; };
 for (const [t, f] of [['dragover', 1], ['dragleave', 0], ['drop', 0]]) $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', !!f); if (t === 'drop') add([...e.dataTransfer.files]); });
 $('jobs').onchange = e => {
-  const m = e.target.id.match(/^j([mt])(\d+)(?:_(\d+))?$/); if (!m) return;
+  const m = e.target.id.match(/^j([mtq])(\d+)(?:_(\d+))?$/); if (!m) return;
   const j = jobs.find(x => x.id === +m[2]);
+  if (m[1] === 'q') { fix(j, +m[3], e.target.value); return; }
   if (m[1] === 'm') j.sheets.forEach(s => { s.month = e.target.value; }); else j.sheets[+m[3]].type = e.target.value.trim() || '식단';
   drawJobs();
 };
 $('jobs').onclick = async e => {
+  if (e.target.dataset.alt) { const [a, q] = e.target.dataset.alt.split('_').map(Number), j = jobs.find(x => x.id === a), i = askItems(j, q)[0]; fix(j, q, e.target.dataset.n + i.a.map(k => M.CIRC[k - 1]).join('')); $(`jq${a}_${q}`).value = plain(i); return; }
   const { stop, retry, rm, put } = e.target.dataset, j = jobs.find(x => x.id === +(stop || retry || rm || put)); if (!j) return;
   if (stop) j.ctl.abort();
   if (retry) { j.st = 'wait'; drawJobs(); pump(); }
@@ -269,6 +296,8 @@ $('jobs').onclick = async e => {
     if (!db) { $('js' + j.id).textContent = '저장소에 연결되지 않았습니다. 로그인한 뒤 다시 열어 주세요.'; return; }
     e.target.disabled = true;
     try {
+      window.learn?.(j.sheets.flatMap(s => Object.values(s.days).flatMap(v => v.meals.flatMap(m => m.i.filter(i => i.q != null).map(i => i.n)))));
+      for (const s of j.sheets) for (const v of Object.values(s.days)) for (const m of v.meals) for (const i of m.i) { delete i.q; delete i.ok; }
       for (const s of j.sheets) {
         const max = M.lastDay(s.month), days = Object.fromEntries(Object.entries(s.days).filter(([d]) => +d <= max));
         await db.doc('menus/' + M.sheetId(s.month, s.type)).set({ month: s.month, type: s.type, days });
