@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 아이 식단 캘린더</title>
+<meta name="claude:search" content="어린이집 식단표 사진을 올리면 AI가 읽어 월간 캘린더에 채워 주는 도구입니다. 날짜를 눌러 간식과 식사를 보고, 알레르기를 고르면 해당 음식이 표시되며, 캘린더 파일로 저장할 수 있습니다. 노란 머리띠와 흰 달력 모양의 급식 달력, 식단 리더기, daycare menu calendar.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Jua&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1710);--ink:light-dark(#33200a,#fbeed8);--soft:light-dark(#76603f,#c9b48f);
+--sun:light-dark(#ffc229,#e0a010);--sunink:#33200a;--pale:light-dark(#fff5d6,#2c2317);--line:light-dark(#eadbb8,#4a3c27);
+--red:light-dark(#c9240f,#ff8d78);--redbg:light-dark(#ffe3dc,#4b1c13);--amb:light-dark(#8a4b00,#ffc46b);--ambbg:light-dark(#ffe9c2,#46300f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:Jua,"IBM Plex Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+h1{font-size:clamp(28px,5vw,42px)}h2{font-size:28px}h3{font-size:20px}p{margin:0}
+.in{max-width:1240px;margin:auto;padding-inline:max(16px,3vw)}
+header{background:var(--sun);color:var(--sunink)}
+header .in{padding-block:22px;display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
+button,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;padding:8px 16px;border:1.5px solid currentColor;border-radius:10px;background:none;cursor:pointer;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.go{background:#33200a;color:#fff;border-color:#33200a}:root main .go,dialog .go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid light-dark(#1b62d1,#8fbcff);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#tools{padding-block:16px;display:grid;gap:12px}
+.chip{border-radius:22px;border-color:var(--line);font-weight:400}.chip[aria-pressed=true]{background:var(--sun);color:var(--sunink);border-color:var(--sun);font-weight:600}
+#ab[data-on]{color:var(--red);border-color:var(--red)}
+#note{background:var(--pale);padding:12px 16px;border-radius:10px}#note:empty{display:none}
+#main{display:grid;gap:28px;padding-block:8px 48px}
+@media(min-width:920px){#main{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);align-items:start}#day{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto}}
+#nav{display:flex;align-items:center;gap:8px;margin-bottom:12px}#nav h2{margin-inline:6px;flex:1}
+#nav button{padding:8px 14px}
+#grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:2px solid var(--ink)}
+#grid>b{text-align:center;font-size:14px;padding:6px 0;font-weight:600}#grid>b:first-child,.sun .n{color:var(--red)}#grid>b:last-child{color:light-dark(#1b4fc0,#9fc0ff)}
+.c{min-height:122px;border:0;border-top:1px solid var(--line);border-radius:0;padding:6px;text-align:start;font-weight:400;font-size:13px;line-height:1.4;display:flex;flex-direction:column;gap:3px;align-items:stretch;justify-content:flex-start}
+.c .n{font-weight:700;font-size:16px}.c.today .n{background:var(--sun);color:var(--sunink);border-radius:50%;width:28px;height:28px;display:grid;place-items:center}
+.c.sel{background:var(--pale);box-shadow:inset 0 0 0 2px var(--ink)}
+.tag{font-size:13px;border-radius:5px;padding:1px 6px;background:var(--pale);color:var(--ink);align-self:start;max-width:100%}
+.sel .tag{background:var(--bg)}
+.w{font-size:13px;font-weight:700;border-radius:5px;padding:1px 6px;align-self:start}.hit{background:var(--redbg);color:var(--red)}.maybe,.none{background:var(--ambbg);color:var(--amb)}
+.w i{font-style:normal}
+@media(max-width:699px){.c{min-height:62px;padding:4px;align-items:center}.c .d,.c .tag,.w span{display:none}.c .w{align-self:center}}
+@media(min-width:700px){.w i{display:none}}
+#day{background:var(--pale);border-radius:16px;padding:20px;display:grid;gap:18px}
+.sheet{border-top:1.5px solid var(--line);padding-top:14px;display:grid;gap:12px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}.hd button{min-height:44px;padding:6px 12px;font-size:14px;border-color:var(--line)}
+dl{margin:0;display:grid;grid-template-columns:5em minmax(0,1fr);gap:10px 8px}dt{color:var(--soft);font-size:14px;padding-top:2px}dd{margin:0}
+dd div{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;padding:1px 0}dd small{font-size:13px;color:var(--soft)}
+.k{font-size:14px;color:var(--soft)}
+textarea{width:100%;min-height:280px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+input[type=text],input[type=month]{min-height:44px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;width:100%;font-size:16px}
+#saved{border-top:1px solid var(--line);padding-block:28px 56px;display:grid;gap:10px}
+#saved .hd{border-bottom:1px solid var(--line);padding-bottom:8px}
+dialog{border:0;border-radius:18px;padding:22px;width:min(680px,calc(100vw - 24px));max-height:calc(100dvh - 40px);background:var(--bg);color:var(--ink);overflow:auto}
+dialog::backdrop{background:#0009}dialog>*+*{margin-top:14px}
+#drop{display:grid;place-items:center;text-align:center;gap:4px;border:2px dashed var(--soft);border-radius:14px;background:var(--pale);padding:26px 16px;cursor:pointer;min-height:120px}
+#drop.over{border-color:var(--ink)}#drop:focus-within{outline:3px solid light-dark(#1b62d1,#8fbcff)}
+#file{position:absolute;opacity:0;width:1px;height:1px}
+.job{border:1.5px solid var(--line);border-radius:14px;padding:14px;margin-top:10px;display:grid;gap:10px}
+.job img{width:56px;height:76px;object-fit:cover;object-position:top;border-radius:6px;border:1px solid var(--line)}
+.job .top{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;align-items:center}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}label.f{display:grid;gap:3px;font-size:14px}
+.bar{height:8px;border-radius:4px;background:var(--pale);overflow:hidden}.bar i{display:block;height:100%;background:var(--sun)}
+ul{margin:0;padding-left:1.2em;font-size:15px}.warn{color:var(--amb)}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}
+details p{font-size:15px;padding:6px 0;border-top:1px solid var(--line)}
+#al{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}#al .chip{text-align:start}
+</style></head><body>
+<header><div class="in"><h1>우리 아이 식단 캘린더</h1><div class="row"><button class="go" id="up">식단표 사진 올리기</button><button id="ics" hidden>내 캘린더로 저장</button></div></div></header>
+<main>
+<section class="in" id="tools"><div class="row" id="types"></div><div class="row"><button id="ab" class="chip">알레르기 선택</button></div><p id="note" role="status">식단을 불러오는 중입니다.</p></section>
+<div class="in" id="main"><section><div id="nav"><h2 id="mt"></h2><button id="now">오늘</button><button id="pv" aria-label="이전 달">‹</button><button id="nx" aria-label="다음 달">›</button></div><div id="grid"></div></section><section id="day" aria-live="polite"></section></div>
+<section class="in" id="saved"></section>
+</main>
+<dialog id="ud"><div class="hd"><h2>식단표 읽기</h2><button id="ux">닫기</button></div>
+<label id="drop"><b>사진을 고르거나 여기에 끌어다 놓으세요</b><span class="k">여러 장을 한꺼번에 올릴 수 있습니다 (JPG, PNG, WebP)</span><input id="file" type="file" accept="image/*" multiple></label>
+<p class="k" id="un">사진은 Claude가 읽는 데만 쓰고 저장하지 않습니다. 사용량은 보는 사람의 Claude 계정에서 나갑니다.</p>
+<div id="jobs"></div></dialog>
+<dialog id="ad"><div class="hd"><h2>알레르기 선택</h2><button id="ax">완료</button></div>
+<p>우리 아이가 조심할 재료를 고르면 달력에 표시합니다. 이 설정은 본인에게만 보입니다.</p><div id="al"></div>
+<p class="k">표시는 식단표에 인쇄된 번호가 기준입니다. 사진을 잘못 읽었거나 인쇄에서 빠진 번호가 있을 수 있으니, 심한 알레르기는 원본 식단표와 어린이집에 꼭 확인하세요.</p></dialog>
+<script src="core.js"></script>
+<script>
+{
+const M = window.Menu, $ = i => document.getElementById(i), pad = n => String(n).padStart(2, '0');
+const h = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const today = () => { const d = new Date(); return { ym: `${d.getFullYear()}-${pad(d.getMonth() + 1)}`, d: d.getDate() }; };
+const hot = window.claude?.hot;
+let db, sample, dl, uid, sheets = [], loaded = false, prefs = { allergy: [], types: null }, prefBusy = Promise.resolve();
+let cur = today().ym, sel = today().d, moved = false, edit = null, jobs = [], jid = 0, running = false, delId = null;
+
+const say = t => { $('note').textContent = t; };
+const month = () => sheets.filter(s => s.month === cur).sort((a, b) => M.byType(a.type, b.type));
+const allTypes = () => [...new Set(sheets.map(s => s.type))].sort(M.byType);
+const chosen = () => { const all = allTypes(), t = prefs.types?.filter(x => all.includes(x)); return t?.length ? t : all.slice(0, 1); };
+const shown = () => month().filter(s => chosen().includes(s.type));
+const names = ks => ks.map(k => M.ALLERGY[k - 1]).join('·');
+
+function badge(days) {
+  const r = M.dayRisk(days.flatMap(d => d.meals.flatMap(m => m.i)), prefs.allergy), t = M.riskText(r);
+  return r.any ? `<span class="w ${r.k.length ? 'hit' : 'maybe'}"><i aria-hidden="true">${r.k.length ? '!' : '?'}</i><span>${h(t || '확인 필요')}</span></span>` : '';
+}
+function render() {
+  const all = allTypes(), on = chosen(), view = shown(), t = today(), [y, m] = cur.split('-').map(Number);
+  $('types').innerHTML = all.map(x => `<button class="chip" data-t="${h(x)}" aria-pressed="${on.includes(x)}">${h(x)}</button>`).join('');
+  $('ab').textContent = prefs.allergy.length ? `조심할 재료: ${names(prefs.allergy)}` : '알레르기 선택';
+  $('ab').toggleAttribute('data-on', !!prefs.allergy.length);
+  $('mt').textContent = `${y}년 ${m}월`;
+  $('ics').hidden = !dl || !view.length;
+  let g = [...M.WEEK].map(w => `<b>${w}</b>`).join('') + '<span></span>'.repeat(M.weekday(cur, 1));
+  for (let d = 1; d <= M.lastDay(cur); d++) {
+    const ds = view.map(s => s.days[d]).filter(Boolean), f = ds[0], hol = ds.find(x => x.holiday)?.holiday;
+    const cls = ['c', d === sel && 'sel', cur === t.ym && d === t.d && 'today', (hol || M.weekday(cur, d) === 0) && 'sun'].filter(Boolean).join(' ');
+    g += `<button class="${cls}" data-d="${d}" aria-pressed="${d === sel}" aria-label="${m}월 ${d}일"><span class="n">${d}</span>${hol || f?.label ? `<span class="tag">${h(hol || f.label)}</span>` : ''}${badge(ds)}${f ? M.mains(f, 3).map(x => `<span class="d">${h(x)}</span>`).join('') : ''}</button>`;
+  }
+  $('grid').innerHTML = g;
+  renderDay(); renderSaved();
+}
+function renderDay() {
+  const [, m] = cur.split('-').map(Number), view = shown().filter(s => s.days[sel]);
+  let o = `<h2>${m}월 ${sel}일 ${M.WEEK[M.weekday(cur, sel)]}요일</h2>`;
+  if (!view.length) o += `<p>${!loaded ? '불러오는 중입니다.' : sheets.length ? '이 날은 등록된 식단이 없습니다.' : '아직 식단이 없습니다. 위의 “식단표 사진 올리기”로 이번 달 식단표를 넣어 보세요.'}</p>`;
+  for (const s of view) {
+    const v = s.days[sel];
+    o += `<div class="sheet"><div class="hd"><h3>${h(s.type)}</h3><button data-e="${h(s.id)}">고치기</button></div>`;
+    if (edit?.id === s.id && edit.d === sel && edit.ym === cur) {
+      o += `<label class="f" for="et">음식을 한 줄에 하나씩. 알레르기 번호는 “달걀국(1,5,6)”처럼 적으세요.</label><textarea id="et">${h(edit.text)}</textarea><div class="row"><button class="go" id="es">저장</button><button id="ec">취소</button></div></div>`;
+      continue;
+    }
+    if (v.holiday || v.label) o += `<p>${h([v.holiday, v.label].filter(Boolean).join(' · '))}</p>`;
+    o += '<dl>' + v.meals.map(x => `<dt>${h(x.s)}</dt><dd>${x.i.map(i => {
+      const r = M.risk(i, prefs.allergy), a = i.a.map(k => M.ALLERGY[k - 1]).join(', ');
+      const w = r ? `<span class="w ${r.lv}">${r.lv === 'none' ? '번호 없음, 확인' : h(M.riskText(r)) + (r.q.length ? ' (번호 없음)' : '')}</span>` : '';
+      return `<div><span>${h(i.n)}</span>${w}${a ? `<small>${h(a)}</small>` : i.r && !r ? '<small>알레르기 번호 표기 없음</small>' : ''}</div>`;
+    }).join('')}</dd>`).join('') + '</dl>';
+    if (v.k) o += `<p class="k">열량/단백질 ${h(v.k)}</p>`;
+    o += '</div>';
+  }
+  $('day').innerHTML = o;
+}
+function renderSaved() {
+  const s = [...sheets].sort((a, b) => b.month.localeCompare(a.month) || M.byType(a.type, b.type));
+  $('saved').innerHTML = s.length ? '<h2>저장된 식단표</h2>' + s.map(x => `<div class="hd"><span>${h(x.month.replace(/-0?/, '년 '))}월 ${h(x.type)}</span><button data-x="${h(x.id)}">${delId === x.id ? '정말 지울까요?' : '지우기'}</button></div>`).join('') : '';
+}
+
+function savePrefs() {
+  render();
+  if (!db || !uid) return;
+  const v = JSON.parse(JSON.stringify(prefs));
+  prefBusy = prefBusy.then(() => db.doc(`data/users/${uid}/prefs`).set(v)).catch(() => say('설정을 저장하지 못했습니다. 이 화면에서만 적용됩니다.'));
+}
+$('types').onclick = e => { const t = e.target.dataset.t; if (!t) return; const on = chosen(); const n = on.includes(t) ? on.filter(x => x !== t) : [...on, t]; if (n.length) { prefs.types = n; savePrefs(); } };
+const go = n => { const [y, m] = cur.split('-').map(Number), d = new Date(y, m - 1 + n, 1); cur = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; moved = true; pick(); render(); };
+const pick = () => { const t = today(); sel = cur === t.ym ? t.d : Math.min(...shown().flatMap(s => Object.keys(s.days).filter(d => s.days[d].meals.length).map(Number)), 31); if (sel > M.lastDay(cur)) sel = 1; };
+$('pv').onclick = () => go(-1); $('nx').onclick = () => go(1);
+$('now').onclick = () => { cur = today().ym; moved = true; pick(); render(); };
+$('grid').onclick = e => {
+  const b = e.target.closest('[data-d]'); if (!b) return;
+  sel = +b.dataset.d; moved = true; render(); $('grid').querySelector(`[data-d="${sel}"]`).focus({ preventScroll: true });
+  if (innerWidth < 920) $('day').scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+};
+$('day').oninput = e => { if (e.target.id === 'et') { edit.text = e.target.value; } };
+$('day').onclick = async e => {
+  const id = e.target.dataset.e;
+  if (id) { const s = sheets.find(x => x.id === id); edit = { id, d: sel, ym: cur, text: M.mealsToText(s.days[sel].meals) }; renderDay(); $('et').focus(); }
+  if (e.target.id === 'ec') { edit = null; renderDay(); }
+  if (e.target.id === 'es') {
+    const { id: k, d, text } = edit, meals = M.textToMeals(text);
+    e.target.disabled = true;
+    try { await db.doc('menus/' + k).update({ days: { [d]: { meals } } }); edit = null; say(`${d}일 식단을 고쳤습니다.`); render(); }
+    catch { say('저장하지 못했습니다. 편집 권한과 연결을 확인하고 다시 눌러 주세요.'); e.target.disabled = false; }
+  }
+};
+$('saved').onclick = async e => {
+  const id = e.target.dataset.x; if (!id) return;
+  if (delId !== id) { delId = id; renderSaved(); return; }
+  delId = null;
+  try { await db.doc('menus/' + id).delete(); say('식단표를 지웠습니다.'); } catch { say('지우지 못했습니다. 편집 권한을 확인해 주세요.'); }
+  renderSaved();
+};
+
+$('ab').onclick = () => { drawAl(); $('ad').showModal(); };
+const drawAl = () => { $('al').innerHTML = M.ALLERGY.map((n, i) => `<button class="chip" data-a="${i + 1}" aria-pressed="${prefs.allergy.includes(i + 1)}">${M.CIRC[i]} ${n}</button>`).join(''); };
+$('al').onclick = e => { const k = +e.target.dataset.a; if (!k) return; prefs.allergy = prefs.allergy.includes(k) ? prefs.allergy.filter(x => x !== k) : [...prefs.allergy, k].sort((a, b) => a - b); e.target.setAttribute('aria-pressed', prefs.allergy.includes(k)); savePrefs(); };
+$('ax').onclick = () => $('ad').close();
+
+$('ics').onclick = async () => {
+  try { await dl.save({ filename: `식단_${cur}.ics`, data: M.toICS(shown(), prefs.allergy) }); say('캘린더 파일을 저장했습니다. 파일을 열면 휴대폰이나 컴퓨터 캘린더에 추가할 수 있습니다.'); }
+  catch (e) { if (e.code !== 'declined') say(e.code === 'host_unavailable' ? '이 앱에서는 파일을 저장할 수 없습니다. 브라우저에서 열어 주세요.' : '파일을 저장하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'); }
+};
+
+// ---- 사진 읽기 ----
+const ERR = { no_credit: 'API 계정의 잔액이 부족합니다. platform.claude.com에서 충전해 주세요.', no_key: 'Claude API 키가 필요합니다. 위의 “API 키 넣기”를 눌러 넣어 주세요.', bad_key: 'API 키가 맞지 않거나 권한이 없습니다. “API 키 바꾸기”에서 다시 확인해 주세요.', offline: '인터넷 연결을 확인하고 다시 시도해 주세요.', not_granted: 'Claude 사용을 허용해야 사진을 읽을 수 있습니다.', sampling_disabled: '이 계정에서는 Claude를 쓸 수 없습니다.', images_unavailable: '이 화면에서는 사진을 보낼 수 없습니다. claude.ai에서 열어 주세요.',
+  rate_limited: 'Claude 사용 한도에 걸렸습니다. 잠시 뒤 다시 시도해 주세요.', session_expired: '다시 로그인해 주세요.', image_rejected: '읽을 수 없는 사진입니다. JPG나 PNG로 올려 주세요.', empty: '식단을 찾지 못했습니다. 표 전체가 또렷하게 나온 사진인지 확인해 주세요.' };
+async function slices(file, max) {
+  const b = await createImageBitmap(file), out = [];
+  const parts = [[0, 1], ...(b.height > b.width ? [[0, .4], [.3, .7], [.6, 1]] : [[0, .6], [.4, 1]])].slice(0, max);
+  for (const [a, z] of parts) {
+    const sh = b.height * (z - a), k = Math.min(2, Math.sqrt(1.15e6 / (b.width * sh))), c = document.createElement('canvas');
+    c.width = Math.round(b.width * k); c.height = Math.round(sh * k);
+    const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    x.drawImage(b, 0, b.height * a, b.width, sh, 0, 0, c.width, c.height);
+    out.push(await new Promise(r => c.toBlob(r, 'image/jpeg', .93)));
+  }
+  b.close(); return out;
+}
+function drawJobs() {
+  $('jobs').innerHTML = jobs.map(j => {
+    const top = `<div class="top">${j.url ? `<img src="${j.url}" alt="">` : '<span></span>'}<div><b>${h(j.name)}</b><p class="k" id="js${j.id}" role="status">${h(j.msg)}</p>${j.st === 'run' ? `<div class="bar"><i id="jb${j.id}" style="width:3%"></i></div>` : ''}</div></div>`;
+    if (j.st === 'run') return `<div class="job">${top}<div class="row"><button data-stop="${j.id}">멈추기</button></div></div>`;
+    if (j.st === 'err') return `<div class="job">${top}<div class="row">${j.file ? `<button data-retry="${j.id}">다시 읽기</button>` : ''}<button data-rm="${j.id}">빼기</button></div></div>`;
+    if (j.st !== 'ok') return `<div class="job">${top}</div>`;
+    return `<div class="job">${top}<label class="f">몇 월 식단인가요<input type="month" id="jm${j.id}" value="${h(j.sheets[0].month)}" placeholder="2027-01"></label>` + j.sheets.map((s, i) => {
+      const w = M.check(s), old = sheets.some(x => x.id === M.sheetId(s.month, s.type));
+      return `<label class="f">식단 이름<input type="text" id="jt${j.id}_${i}" value="${h(s.type)}"></label>${old ? '<p class="warn">같은 달, 같은 이름의 식단이 있습니다. 넣으면 새 내용으로 바뀝니다.</p>' : ''}${w.length ? `<ul class="warn">${w.map(x => `<li>${h(x)}</li>`).join('')}</ul>` : ''}<details><summary>읽은 내용 보기 (${Object.keys(s.days).length}일)</summary>${Object.entries(s.days).map(([d, v]) => `<p><b>${d}일</b> ${h([v.holiday, v.label].filter(Boolean).join(' '))} ${v.meals.map(m => h(`${m.s}: ${m.i.map(x => M.itemText(x).replace(/^!/, '')).join(', ')}`)).join(' / ')}</p>`).join('')}</details>`;
+    }).join('') + `<div class="row"><button class="go" data-put="${j.id}">캘린더에 넣기</button><button data-rm="${j.id}">빼기</button></div></div>`;
+  }).join('');
+}
+async function pump() {
+  if (running) return; running = true;
+  for (let j; (j = jobs.find(x => x.st === 'wait'));) {
+    j.st = 'run'; j.msg = '사진을 준비하는 중입니다.'; j.ctl = new AbortController(); drawJobs();
+    try {
+      if (!sample) throw { code: 'images_unavailable' };
+      const lim = await sample.limits().catch(() => null);
+      if (!lim?.images) throw { code: 'images_unavailable' };
+      let images;
+      try { images = await slices(j.file, lim.images.maxCount); } catch { throw { code: 'image_rejected' }; }
+      if (j.ctl.signal.aborted) throw { code: 'cancelled' };
+      $('js' + j.id).textContent = 'Claude가 식단표를 읽고 있습니다. 보통 1~2분 걸립니다.';
+      const { text, truncated } = await sample(M.prompt(allTypes().filter(t => !/ (초기|중기|후기|완료기)$/.test(t))), {
+        images, signal: j.ctl.signal, cache: false,
+        onText: ({ text }) => {
+          const p = M.parseLines(text), last = Math.max(0, ...Object.keys(p.days).map(Number));
+          if (last && $('js' + j.id)) { $('js' + j.id).textContent = `${last}일까지 읽었습니다.`; $('jb' + j.id).style.width = `${Math.min(100, last / 31 * 100)}%`; }
+        },
+      });
+      const p = M.parseLines(text);
+      if (!Object.values(p.days).some(d => d.meals.length)) throw { code: 'empty' };
+      if (!p.type) p.type = '식단';
+      j.sheets = M.splitStages(p); j.st = 'ok';
+      j.msg = truncated || p.bad ? '일부 날짜를 읽지 못했습니다. 내용을 확인해 주세요.' : '다 읽었습니다. 원본과 비교해 보고 넣어 주세요.';
+    } catch (e) { j.st = 'err'; j.msg = e?.code === 'cancelled' ? '멈췄습니다.' : ERR[e?.code] || '읽는 중에 문제가 생겼습니다. 다시 시도해 주세요.'; }
+    drawJobs();
+  }
+  running = false;
+}
+function add(files) {
+  for (const f of files) if (f.type.startsWith('image/')) jobs.push({ id: ++jid, file: f, name: f.name, url: URL.createObjectURL(f), st: 'wait', msg: '차례를 기다립니다.' });
+    else jobs.push({ id: ++jid, name: f.name, st: 'err', msg: '사진 파일만 읽을 수 있습니다. PDF나 한글 파일은 화면을 캡처해 올려 주세요.' });
+  drawJobs(); pump();
+}
+$('up').onclick = () => $('ud').showModal(); $('ux').onclick = () => $('ud').close();
+$('file').onchange = e => { add([...e.target.files]); e.target.value = ''; };
+for (const [t, f] of [['dragover', 1], ['dragleave', 0], ['drop', 0]]) $('drop').addEventListener(t, e => { e.preventDefault(); $('drop').classList.toggle('over', !!f); if (t === 'drop') add([...e.dataTransfer.files]); });
+$('jobs').onchange = e => {
+  const m = e.target.id.match(/^j([mt])(\d+)(?:_(\d+))?$/); if (!m) return;
+  const j = jobs.find(x => x.id === +m[2]);
+  if (m[1] === 'm') j.sheets.forEach(s => { s.month = e.target.value; }); else j.sheets[+m[3]].type = e.target.value.trim() || '식단';
+  drawJobs();
+};
+$('jobs').onclick = async e => {
+  const { stop, retry, rm, put } = e.target.dataset, j = jobs.find(x => x.id === +(stop || retry || rm || put)); if (!j) return;
+  if (stop) j.ctl.abort();
+  if (retry) { j.st = 'wait'; drawJobs(); pump(); }
+  if (rm) { jobs = jobs.filter(x => x !== j); if (j.url) URL.revokeObjectURL(j.url); drawJobs(); }
+  if (put) {
+    if (!j.sheets.every(s => M.validMonth(s.month))) { $('js' + j.id).textContent = '몇 월 식단인지 먼저 골라 주세요.'; return; }
+    if (!db) { $('js' + j.id).textContent = '저장소에 연결되지 않았습니다. 로그인한 뒤 다시 열어 주세요.'; return; }
+    e.target.disabled = true;
+    try {
+      for (const s of j.sheets) {
+        const max = M.lastDay(s.month), days = Object.fromEntries(Object.entries(s.days).filter(([d]) => +d <= max));
+        await db.doc('menus/' + M.sheetId(s.month, s.type)).set({ month: s.month, type: s.type, days });
+      }
+      cur = j.sheets[0].month; moved = true;
+      if (!chosen().includes(j.sheets[0].type) && !month().some(s => chosen().includes(s.type))) prefs.types = [j.sheets[0].type];
+      jobs = jobs.filter(x => x !== j); if (j.url) URL.revokeObjectURL(j.url);
+      say(`${j.sheets.map(s => s.type).join(', ')} 식단을 캘린더에 넣었습니다.`); pick(); render(); drawJobs();
+      if (!jobs.length) $('ud').close();
+    } catch { $('js' + j.id).textContent = '저장하지 못했습니다. 편집 권한과 연결을 확인하고 다시 눌러 주세요.'; e.target.disabled = false; }
+  }
+};
+
+// 안드로이드 앱에서 공유로 받은 사진
+addEventListener('menu-files', e => { if (!$('ud').open) $('ud').showModal(); add(e.detail); });
+
+async function boot(s) {
+  if (s?.cur) { cur = s.cur; sel = s.sel; moved = true; edit = s.edit; jid = s.jid || 0; jobs = s.jobs || []; drawJobs(); if (jobs.length) $('ud').showModal(); }
+  render();
+  const use = n => window.claude?.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  use('sample').then(x => { sample = x; });
+  use('downloads').then(x => { dl = x; render(); });
+  db = await use('db');
+  if (!db) { loaded = true; say('저장된 식단을 불러올 수 없습니다. claude.ai에 로그인한 뒤 열어 주세요.'); render(); return; }
+  const slow = setTimeout(() => say('연결이 늦어지고 있습니다. 보이는 내용이 최신이 아닐 수 있습니다.'), 10000);
+  use('user').then(async u => {
+    uid = await u?.id(); if (!uid) return;
+    const p = (await db.doc(`data/users/${uid}/prefs`).get()).data();
+    if (p) { prefs = { allergy: (p.allergy || []).filter(k => k >= 1 && k <= 19), types: p.types || null }; if (!moved) pick(); editSafe(); }
+  }).catch(() => say('알레르기 설정을 불러오지 못했습니다. 설정이 표시되지 않으면 다시 열어 주세요.'));
+  db.collection('menus').onSnapshot(q => {
+    sheets = q.docs.map(d => ({ id: d.id, ...d.data() })).filter(x => M.validMonth(x.month) && x.type && x.days);
+    if (!q.metadata.fromCache) { clearTimeout(slow); if (!loaded || /늦어지고/.test($('note').textContent)) say(''); loaded = true; }
+    if (!moved && sheets.length && !month().length) { // 이번 달 식단이 없으면 가장 가까운 달을 연다
+      const ms = [...new Set(sheets.map(x => x.month))].sort(), t = today().ym; cur = ms.find(x => x > t) || ms.at(-1);
+    }
+    if (!moved) pick();
+    editSafe();
+  }, () => { clearTimeout(slow); loaded = true; say('저장된 식단과 연결이 끊겼습니다. 페이지를 다시 열어 주세요.'); render(); });
+}
+// 고치는 중에는 입력 칸을 다시 그리지 않는다
+function editSafe() { if (document.activeElement?.id === 'et') return; render(); }
+hot?.snapshot?.(() => ({ cur, sel, edit, jid, jobs: jobs.filter(j => j.st === 'ok').map(j => ({ id: j.id, name: j.name, st: 'ok', msg: j.msg, sheets: j.sheets })) }));
+hot?.ready ? hot.ready(boot) : boot(hot?.data);
+}
+</script></body></html>

@@ -1,0 +1,31 @@
+plugins { id 'com.android.application' }
+
+def web = layout.buildDirectory.dir('web')
+// 웹 화면을 그대로 가져오고, 앱용 연결 코드만 앞에 끼운다
+tasks.register('copyWeb', Copy) {
+    from('../..') { include 'index.html', 'core.js' }
+    into web
+    filteringCharset = 'UTF-8'
+    filesMatching('index.html') {
+        filter { it.replace('<script src="core.js">', '<script src="sdk.js"></script><script src="app.js"></script><script src="core.js">') }
+    }
+}
+android {
+    namespace 'app.menucalendar'
+    compileSdk 35
+    defaultConfig { applicationId 'app.menucalendar'; minSdk 29; targetSdk 34; versionCode 1; versionName '1.0' }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    sourceSets.main.assets.srcDir web
+    signingConfigs {
+        release {
+            if (System.getenv('MENU_KEYSTORE')) {
+                storeFile file(System.getenv('MENU_KEYSTORE'))
+                storePassword System.getenv('MENU_KEYSTORE_PASS')
+                keyAlias 'menu'
+                keyPassword System.getenv('MENU_KEYSTORE_PASS')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+}
+tasks.named('preBuild') { dependsOn 'copyWeb' }
