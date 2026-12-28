@@ -11,9 +11,11 @@ import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.MediaStore;
 import android.util.Base64;
 import android.webkit.JavascriptInterface;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -21,6 +23,7 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 import com.google.mlkit.vision.common.InputImage;
 import com.google.mlkit.vision.text.Text;
 import com.google.mlkit.vision.text.TextRecognition;
@@ -45,6 +48,7 @@ public class MainActivity extends Activity {
     private final List<Uri> shared = new ArrayList<>();
     private int taken = 0;
     private TextRecognizer reader;
+    private static long gone = -60_000; // 화면 쪽이 마지막으로 죽은 때
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -63,6 +67,16 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 if (HOST.equals(r.getUrl().getHost())) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception ignored) { }
+                return true;
+            }
+            /** 메모리가 모자라 화면 쪽이 죽어도 앱은 닫히지 않고 화면만 다시 연다. 식단은 저장돼 있다. */
+            @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) {
+                long now = SystemClock.elapsedRealtime();
+                boolean again = now - gone < 60_000;
+                gone = now;
+                if (again) { Toast.makeText(MainActivity.this, "화면을 열 수 없습니다. 휴대폰의 Android System WebView를 업데이트해 주세요.", Toast.LENGTH_LONG).show(); finish(); return true; }
+                Toast.makeText(MainActivity.this, "화면을 다시 열었습니다. 읽던 사진은 다시 올려 주세요.", Toast.LENGTH_LONG).show();
+                recreate();
                 return true;
             }
         });
@@ -140,6 +154,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (reader != null) reader.close();
+        web.destroy();
         super.onDestroy();
     }
 
@@ -167,7 +182,7 @@ public class MainActivity extends Activity {
                 reader.process(InputImage.fromBitmap(b, 0)).addOnCompleteListener(t -> {
                     String r = "null";
                     try { if (t.isSuccessful()) r = lines(t.getResult()); } catch (JSONException ignored) { }
-                    web.evaluateJavascript("onOcr(" + id + "," + r + ")", null);
+                    if (!isDestroyed()) web.evaluateJavascript("onOcr(" + id + "," + r + ")", null);
                 });
             });
         }

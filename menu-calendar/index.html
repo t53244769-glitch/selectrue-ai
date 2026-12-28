@@ -240,7 +240,8 @@ async function pump() {
     j.st = 'run'; j.msg = '사진을 준비하는 중입니다.'; j.ctl = new AbortController(); drawJobs();
     try {
       if (window.readMenu) { // 앱: 휴대폰 안의 문서 인식기로 읽는다
-        const r = await window.readMenu(j.file, { signal: j.ctl.signal, known: [...new Set(sheets.flatMap(s => Object.values(s.days).flatMap(v => v.meals.flatMap(m => m.i.map(i => i.n)))))], onProgress: (t, p) => { if ($('js' + j.id)) { $('js' + j.id).textContent = t; $('jb' + j.id).style.width = p + '%'; } } });
+        const r = await window.readMenu(j.file, { signal: j.ctl.signal, known: [...new Set([...sheets, ...jobs.flatMap(x => x.sheets || [])].flatMap(s => Object.values(s.days).flatMap(v => v.meals.flatMap(m => m.i.filter(i => i.q == null).map(i => i.n)))))], // 지난 식단과 방금 함께 올린 식단표에서 확실한 이름만
+          onProgress: (t, p) => { if ($('js' + j.id)) { $('js' + j.id).textContent = t; $('jb' + j.id).style.width = p + '%'; } } });
         if (!Object.values(r.sheet.days).some(d => d.meals.length)) throw { code: 'empty' };
         j.sheets = M.splitStages(r.sheet); j.asks = r.asks; j.st = 'ok';
         j.msg = (r.small ? '이미지가 작아 틀린 곳이 많을 수 있습니다. 키즈노트에서 원본으로 저장해 다시 읽는 편이 좋습니다. ' : '') + (r.asks.length ? `다 읽었습니다. 확실하지 않은 음식 ${r.asks.length}개만 원본과 비교해 주세요.` : '다 읽었습니다. 모든 음식 이름을 특정했습니다.');

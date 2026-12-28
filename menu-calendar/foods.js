@@ -76,7 +76,7 @@
           for (const h of local) {
             if (h.e + e > limit) continue;
             const join = !h.t || h.sep;
-            push(i + j, { lo: h.lo || (w.loose && (h.t || !w.whole)), t: h.t + w.w, e: h.e + e, cost: h.cost + e + w.fee + (w.whole && join ? .02 : w.whole ? .1 : .07), n: h.n + 1, end: w.whole || w.end ? 1 : 0, sep: 0 });
+            push(i + j, { lo: h.lo || (w.loose && (h.t || !w.whole)), t: h.t + w.w, e: h.e + e, cost: h.cost + e + w.fee + (h.t && !h.sep && (e || h.e) ? .16 : 0) + (w.whole && join ? .02 : w.whole ? .1 : .07), n: h.n + 1, end: w.whole || w.end ? 1 : 0, sep: 0 });
           }
         }
       }
@@ -105,13 +105,16 @@
     const sum = new Map(), C = D.memo ||= new Map(), M = reads.map(r => { if (!C.has(r)) C.set(r, match(r, D)); return C.get(r); });
     const all = new Set(M.flatMap(l => l.map(x => x.t)));
     for (const t of all) sum.set(t, M.reduce((a, l) => { const h = l.find(x => x.t === t); return a + (h ? h.cost : 2.2); }, 0) / M.length);
-    if (prior) for (const t of prior) { const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length; if (e < [...t].length * .4) sum.set(t, Math.min(sum.get(t) ?? 9, e) - .25); }
+    if (prior) for (const t of prior) { const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length; if (e < [...t].length * .4) sum.set(t, Math.min(sum.get(t) ?? 9, e * .75) - .25); }
     const rank = [...sum].sort((a, b) => a[1] - b[1]);
     if (!rank.length) return { t: vote(reads), sure: false };
-    const [t, c] = rank[0], gap = (rank[1]?.[1] ?? 9) - c, lo = M.some(l => l.some(x => x.t === t && x.lo)) && !prior?.has(t), same = lo ? 0 : reads.filter(r => r === t).length;
+    const c = rank[0][1]; let t = rank[0][0]; const gap = (rank[1]?.[1] ?? 9) - c, lo = M.some(l => l.some(x => x.t === t && x.lo)) && !prior?.has(t), hits = reads.filter(r => r === t).length, far = reads.some(r => dist(r, t) >= .75), same = lo || (far && hits < 2) ? 0 : hits;
     const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length;
     // 그대로 읽힌 적이 있거나, 글자 차이가 작고 다른 후보와 뚜렷이 벌어질 때만 확정
-    const sure = same >= Math.min(2, reads.length) || (same ? gap > .15 : e / [...t].length < .18 && gap > .33);
+    const cut = reads.filter(r => [...r].length > [...t].length).length * 2 >= reads.length; // 읽은 글자가 더 길면 끝말(찜, 국)이 빠진 이름일 수 있다
+    const sure = !cut && (same >= Math.min(2, reads.length) || (same ? gap > .15 : e / [...t].length < .18 && gap > .33));
+    // 한 번이라도 읽힌 * 표시는 살린다
+    const bare = x => x.replace(/[&*+]/g, ''), mark = reads.find(r => r.length > t.length && bare(r) === bare(t)); if (mark) t = mark;
     return { t, sure, e, gap, alt: rank.slice(1, 4).filter(x => x[1] < c + .3).map(x => x[0]) };
   }
   const dist = (a, b) => {

@@ -82,7 +82,7 @@
 <p>전날 저녁에 다음 날 식단을 식판 그림으로 알려 드립니다. 식단이 없는 날은 알리지 않습니다.</p>
 <div class="row"><button id="no" class="chip"></button><label class="f">알림 시각<input type="time" id="nt" style="min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg)"></label></div>
 <p class="warn" id="nw" role="status"></p><div class="row"><button id="np">미리 보기</button></div>
-<p class="k">휴대폰이 절전 중이면 몇 분 늦을 수 있습니다. 위에서 고른 식단과 알레르기가 알림에도 쓰입니다.</p></dialog>`);
+<p class="k">위에서 고른 식단과 알레르기가 알림에도 쓰입니다.</p></dialog>`);
     const state = () => JSON.parse(window.Android?.getAlarm?.() || '{"on":false,"time":"19:00","allowed":true}');
     const draw = window.onAlarm = () => {
       const s = state(); $('nb').textContent = s.on ? `저녁 알림 ${s.time}` : '저녁 알림 켜기'; $('nb').setAttribute('aria-pressed', s.on);

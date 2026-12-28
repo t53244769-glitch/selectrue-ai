@@ -14,6 +14,7 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.os.Build;
 import android.text.Layout;
 import android.text.StaticLayout;
 import android.text.TextPaint;
@@ -40,7 +41,10 @@ public class Evening extends BroadcastReceiver {
         if (!prefs(c).getBoolean("on", false)) return;
         ZonedDateTime now = ZonedDateTime.now(), at = LocalDate.now().atTime(LocalTime.parse(prefs(c).getString("time", "19:00"))).atZone(ZoneId.systemDefault());
         if (!at.isAfter(now)) at = at.plusDays(1);
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at.toInstant().toEpochMilli(), p);
+        long t = at.toInstant().toEpochMilli();
+        // 정확한 알람이 막힌 휴대폰에서는 늦더라도 울리게 한다
+        if (Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
+        else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, t, p);
     }
 
     @Override public void onReceive(Context c, Intent i) {
@@ -114,7 +118,7 @@ public class Evening extends BroadcastReceiver {
             tp.setTextSize(size);
             l = StaticLayout.Builder.obtain(s, 0, s.length(), tp, w).setAlignment(Layout.Alignment.ALIGN_CENTER).setIncludePad(false).build();
             size -= 3;
-        } while (size > 22 && (l.getHeight() > r.height() - 20 || l.getLineCount() > 3));
+        } while (size > 22 && (l.getHeight() > r.height() - 20 || l.getLineCount() > 3 || (size > 36 && l.getLineCount() > 1 && l.getLineEnd(l.getLineCount() - 1) - l.getLineStart(l.getLineCount() - 1) == 1)));
         g.save();
         g.translate(r.left + 12, r.centerY() - l.getHeight() / 2f);
         l.draw(g);

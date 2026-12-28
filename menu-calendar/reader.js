@@ -191,6 +191,15 @@
   const HOLI = { '01-01': '신정', '03-01': '삼일절', '05-05': '어린이날', '06-06': '현충일', '08-15': '광복절', '10-03': '개천절', '10-09': '한글날', '12-25': '성탄절' };
   const DAYS = ['컬러day', '싹싹day', '쑥쑥day', '제철day', '글로벌day', '생일day', '전통day', '채식day', '나들이식단', '수다날'];
 
+  // 공휴일 그림 칸인가: 바탕과 다른 색이 칸의 3분의 1을 넘으면 글자가 아니다
+  function picture(im, c) {
+    if (c.y1 - c.y0 < 30) return false;
+    const n = new Uint32Array(256); let all = 0, off = 0;
+    for (let y = c.y0 + 3; y < c.y1 - 2; y++) for (let x = c.x0 + 3; x < c.x1 - 2; x++) { n[im.g[y * im.w + x]]++; all++; }
+    const bg = n.indexOf(Math.max(...n));
+    n.forEach((v, g) => { if (Math.abs(g - bg) > 24) off += v; });
+    return (c.off = off / all) > .33;
+  }
   // 1단계: 인식기에 보낼 글줄을 뽑는다. lines[i].im은 원래 크기 글줄, 여러 배율로 키워 읽힌다.
   function plan(im0, N) {
     const im = normalize(im0, N), cs = cells(im), L = [];
@@ -200,7 +209,7 @@
     for (const c of wide) {
       const label = c.c === first;
       c.nums = label ? [] : numbers(im, c, N);
-      if (c.y1 - c.y0 > im.h * .2) { c.lines = []; continue; } // 그림이나 안내문 칸
+      if (c.y1 - c.y0 > im.h * .2 || picture(im, c)) { c.lines = []; c.nums = []; continue; } // 그림이나 안내문 칸
       const t = textLines(im, c, c.nums);
       c.t = t;
       c.lines = t.lines.map(l => {

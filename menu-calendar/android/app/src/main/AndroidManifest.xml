@@ -2,6 +2,9 @@
     <!-- 사진과 식단이 밖으로 나갈 길을 없앤다: 인식기 라이브러리가 요청하는 인터넷 권한까지 뺀다 -->
     <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- 정한 시각에 저녁 알림을 울린다. 33 이상은 달력 앱에 허용되는 USE_EXACT_ALARM -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" android:maxSdkVersion="32"/>
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App"
