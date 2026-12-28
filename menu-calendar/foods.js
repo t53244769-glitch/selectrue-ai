@@ -105,7 +105,8 @@
     const sum = new Map(), C = D.memo ||= new Map(), M = reads.map(r => { if (!C.has(r)) C.set(r, match(r, D)); return C.get(r); });
     const all = new Set(M.flatMap(l => l.map(x => x.t)));
     for (const t of all) sum.set(t, M.reduce((a, l) => { const h = l.find(x => x.t === t); return a + (h ? h.cost : 2.2); }, 0) / M.length);
-    if (prior) for (const t of prior) { const e = reads.reduce((a, r) => a + dist(r, t), 0) / reads.length; if (e < [...t].length * .4) sum.set(t, Math.min(sum.get(t) ?? 9, e * .75) - .25); }
+    const mean = t => reads.reduce((a, r) => a + dist(r, t), 0) / reads.length, best = prior && all.size ? Math.min(...[...all].map(mean)) : 9; // 글자가 훨씬 가까운 후보가 있으면 지난 이름에 기대지 않는다
+    if (prior) for (const t of prior) { const e = mean(t); if (e < [...t].length * .4 && e < best * 1.7 + .1) sum.set(t, Math.min(sum.get(t) ?? 9, e * .75) - .25); }
     const rank = [...sum].sort((a, b) => a[1] - b[1]);
     if (!rank.length) return { t: vote(reads), sure: false };
     const c = rank[0][1]; let t = rank[0][0]; const gap = (rank[1]?.[1] ?? 9) - c, lo = M.some(l => l.some(x => x.t === t && x.lo)) && !prior?.has(t), hits = reads.filter(r => r === t).length, far = reads.some(r => dist(r, t) >= .75), same = lo || (far && hits < 2) ? 0 : hits;
